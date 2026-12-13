@@ -379,12 +379,13 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Migrations and models: `documents` (UUID keys, slug unique per kind), `revisions` (append-only, numbered per document), `working_copies` (one per document, owned by the editing user until Phase 3 adds `lock_id`). `collection_id`, `published_content`, `publish_at` and `deleted_at` are added by the modules that use them
     * [x] Actions in `src/actions/content.rs`: create document (with revision 1), autosave working copy, commit revision (row-locked, skips unchanged content, rejects stale bases with a `409 StaleRevision`), history, and changes as an RFC 6902 JSON Patch (`json-patch` crate)
     * [x] Admin Pages section: list, create (title + auto-filled address), page overview with history, and a version screen showing its changes and content. Autosave/commit endpoints arrive with the Page Editor, which is their first client
-* **Module:** Block Registry and Primitives
-    * [ ] Block definition format (zod schema, variants, description, binding/children/effects/interactive flags)
-    * [ ] Build step emitting `blocks.manifest.json`. Rust loads it and validates content against it
-    * [ ] Layout primitives: section, container, stack, grid, layer, spacer, divider
-    * [ ] Element primitives: heading, text, media, button/link, icon, shape, embed
-    * [ ] Style object: schema + property allowlist (Rust validation) and TypeScript style compiler (breakpoints, states, token refs → scoped CSS)
+* **Module:** Block Registry and Primitives ✅
+    * [x] Block definition format: `defineBlock` in `resources/js/blocks/define.ts` (zod props, LLM-facing description, variants as style presets, children/bindings/effects/interactive flags, intrinsic style derived from props). One folder per block with `schema.ts` + `Block.tsx`
+    * [x] `npm run blocks:manifest` (also run by `npm run build`) writes `resources/blocks.manifest.json`: props as JSON Schema plus the style allowlist. Rust embeds it at compile time (`src/blocks`) and validates every committed revision of page/pattern/region documents: envelope, types, props, variants, nesting, unique ids, style. CI fails if the manifest is stale
+    * [x] Layout primitives: section (scheme + gradient), container, stack, grid (one column below md, explicit tracks above), layer, spacer, divider
+    * [x] Element primitives: heading, text (ProseMirror JSON rich text), media (placeholder until the Media module), button (primary/secondary/link variants), icon (Lucide), shape (preset SVGs), embed (YouTube/Vimeo via privacy-friendly players)
+    * [x] Style object: breakpoints/states/reduced-motion keys, property allowlist, `token:group.name` refs → CSS variables, and raw values checked by the same strict scanner in Rust and TypeScript (no `;{}<>\!@`, comments, `url()`, or unbalanced brackets/quotes). TypeScript compiler merges intrinsic < variant < author styles into `[data-block]`-scoped CSS. Default tokens (fluid type scale, schemes) stand in until the Phase 4 theme document
+    * [x] Isolated iframe preview with desktop/tablet/mobile widths on the version screen; invalid or unknown blocks render as labelled placeholders
 * **Module:** Page Editor
     * [ ] Block tree editor (add/reorder/nest/remove, props forms generated from schemas, variants picker)
     * [ ] Style panel per breakpoint/state (design mode) and content mode for Authors

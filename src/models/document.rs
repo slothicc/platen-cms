@@ -40,6 +40,13 @@ pub enum DocumentKind {
     Guidelines,
 }
 
+impl DocumentKind {
+    /// Kinds whose content is a tree of blocks, checked against the block registry.
+    pub fn has_blocks(self) -> bool {
+        matches!(self, DocumentKind::Page | DocumentKind::Pattern | DocumentKind::Region)
+    }
+}
+
 pub struct DocumentPolicy;
 
 #[policy]

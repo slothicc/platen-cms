@@ -11,8 +11,10 @@ name = "app"
 
 [dependencies]
 json-patch = "5.0.0"
+jsonschema = { version = "0.66.0", default-features = false }
 laravel-rust = { version = "0.2", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+regex = "1.13.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

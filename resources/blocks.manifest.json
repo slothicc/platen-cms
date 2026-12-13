@@ -1,0 +1,1031 @@
+{
+  "schemaVersion": 1,
+  "style": {
+    "keys": [
+      "base",
+      "sm",
+      "md",
+      "lg",
+      "xl",
+      "hover",
+      "focus-visible",
+      "reduced-motion"
+    ],
+    "breakpoints": [
+      "sm",
+      "md",
+      "lg",
+      "xl"
+    ],
+    "states": [
+      "hover",
+      "focus-visible"
+    ],
+    "properties": [
+      "display",
+      "position",
+      "inset",
+      "top",
+      "right",
+      "bottom",
+      "left",
+      "zIndex",
+      "overflow",
+      "overflowX",
+      "overflowY",
+      "isolation",
+      "visibility",
+      "boxSizing",
+      "flexDirection",
+      "flexWrap",
+      "flex",
+      "flexGrow",
+      "flexShrink",
+      "flexBasis",
+      "order",
+      "justifyContent",
+      "justifyItems",
+      "justifySelf",
+      "alignContent",
+      "alignItems",
+      "alignSelf",
+      "placeContent",
+      "placeItems",
+      "placeSelf",
+      "gap",
+      "rowGap",
+      "columnGap",
+      "gridTemplateColumns",
+      "gridTemplateRows",
+      "gridTemplateAreas",
+      "gridAutoFlow",
+      "gridAutoColumns",
+      "gridAutoRows",
+      "gridColumn",
+      "gridRow",
+      "gridArea",
+      "margin",
+      "marginTop",
+      "marginRight",
+      "marginBottom",
+      "marginLeft",
+      "marginBlock",
+      "marginInline",
+      "padding",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft",
+      "paddingBlock",
+      "paddingInline",
+      "width",
+      "minWidth",
+      "maxWidth",
+      "height",
+      "minHeight",
+      "maxHeight",
+      "aspectRatio",
+      "objectFit",
+      "objectPosition",
+      "fontFamily",
+      "fontSize",
+      "fontWeight",
+      "fontStyle",
+      "lineHeight",
+      "letterSpacing",
+      "textAlign",
+      "textTransform",
+      "textDecoration",
+      "textWrap",
+      "whiteSpace",
+      "color",
+      "background",
+      "backgroundColor",
+      "backgroundImage",
+      "backgroundSize",
+      "backgroundPosition",
+      "backgroundRepeat",
+      "border",
+      "borderTop",
+      "borderRight",
+      "borderBottom",
+      "borderLeft",
+      "borderWidth",
+      "borderStyle",
+      "borderColor",
+      "borderRadius",
+      "outline",
+      "outlineOffset",
+      "boxShadow",
+      "textShadow",
+      "opacity",
+      "transform",
+      "transformOrigin",
+      "translate",
+      "rotate",
+      "scale",
+      "filter",
+      "backdropFilter",
+      "mixBlendMode",
+      "clipPath",
+      "transition",
+      "transitionProperty",
+      "transitionDuration",
+      "transitionTimingFunction",
+      "transitionDelay"
+    ],
+    "unitlessProperties": [
+      "zIndex",
+      "flexGrow",
+      "flexShrink",
+      "order",
+      "fontWeight",
+      "lineHeight",
+      "opacity"
+    ],
+    "tokenGroups": [
+      "color",
+      "spacing",
+      "type",
+      "font",
+      "radius",
+      "shadow",
+      "gradient",
+      "container",
+      "duration",
+      "easing"
+    ]
+  },
+  "blocks": [
+    {
+      "type": "section",
+      "name": "Section",
+      "description": "A full-width band of the page with its own colour scheme and background, and generous vertical spacing. Pages are a sequence of sections. Put a container inside to keep content at a comfortable width.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": true,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "description": "A colour scheme from the theme, such as \"dark\". When unset, the section uses the scheme around it.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "background": {
+            "description": "A gradient from the theme, painted behind the section.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "container",
+      "name": "Container",
+      "description": "Centres its children and limits them to a readable width, with side padding on small screens.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": true,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "width": {
+            "default": "default",
+            "description": "narrow suits long-form text, wide suits galleries, full spans the whole width.",
+            "type": "string",
+            "enum": [
+              "narrow",
+              "default",
+              "wide",
+              "full"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "stack",
+      "name": "Stack",
+      "description": "Lays children out in a single row or column with even spacing. The everyday tool for grouping a heading, text and buttons. For two-dimensional layouts use a grid.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": true,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "direction": {
+            "default": "vertical",
+            "type": "string",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ]
+          },
+          "gap": {
+            "default": "md",
+            "type": "string",
+            "enum": [
+              "none",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "section"
+            ]
+          },
+          "align": {
+            "default": "stretch",
+            "description": "How children line up across the stack.",
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "stretch",
+              "baseline"
+            ]
+          },
+          "justify": {
+            "default": "start",
+            "description": "How children are spread along the stack.",
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
+          },
+          "wrap": {
+            "default": false,
+            "description": "Let a horizontal stack flow onto more lines.",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "grid",
+      "name": "Grid",
+      "description": "A grid of equal column tracks. Below the md breakpoint children stack in one column; from md up, place each child with gridColumn and gridRow in its own style (for example \"md\": { \"gridColumn\": \"1 / span 7\" }). Children may overlap when their placements cross, which suits editorial layouts.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": true,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "columns": {
+            "default": 12,
+            "description": "Column tracks from the md breakpoint up.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "gap": {
+            "default": "md",
+            "type": "string",
+            "enum": [
+              "none",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "section"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "layer",
+      "name": "Layer",
+      "description": "Stacks its children on top of each other in the same space, like layers in a design tool. Later children sit above earlier ones; position each with alignSelf, justifySelf, margins and zIndex in its style. Use it for text over an image or decorative shapes behind content.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": true,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "spacer",
+      "name": "Spacer",
+      "description": "Empty vertical space from the spacing scale. Prefer a stack gap when spacing items evenly.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "size": {
+            "default": "lg",
+            "type": "string",
+            "enum": [
+              "none",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "section"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "divider",
+      "name": "Divider",
+      "description": "A thin horizontal rule that separates content.",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "heading",
+      "name": "Heading",
+      "description": "A title for the page or a section. Its size follows its level; override fontSize with a type token (such as token:type.display) for a larger statement heading.",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "level": {
+            "default": 2,
+            "description": "Outline level. Use one level 1 per page and never skip levels.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "text",
+      "name": "Text",
+      "description": "Paragraphs and lists of rich text with bold, italic, code and links, stored as a ProseMirror document ({ \"type\": \"doc\", \"content\": [{ \"type\": \"paragraph\", \"content\": [{ \"type\": \"text\", \"text\": \"Hello\" }] }] }).",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "doc"
+              },
+              "content": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "paragraph"
+                        },
+                        "content": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "text"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 10000
+                                  },
+                                  "marks": {
+                                    "type": "array",
+                                    "items": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string",
+                                              "const": "bold"
+                                            }
+                                          },
+                                          "required": [
+                                            "type"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string",
+                                              "const": "italic"
+                                            }
+                                          },
+                                          "required": [
+                                            "type"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string",
+                                              "const": "code"
+                                            }
+                                          },
+                                          "required": [
+                                            "type"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string",
+                                              "const": "link"
+                                            },
+                                            "attrs": {
+                                              "type": "object",
+                                              "properties": {
+                                                "href": {
+                                                  "type": "string",
+                                                  "maxLength": 2000,
+                                                  "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)"
+                                                },
+                                                "newTab": {
+                                                  "type": "boolean"
+                                                }
+                                              },
+                                              "required": [
+                                                "href"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "required": [
+                                            "type",
+                                            "attrs"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "hardBreak"
+                                  }
+                                },
+                                "required": [
+                                  "type"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type",
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "__schema0": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "bulletList",
+                  "orderedList"
+                ]
+              },
+              "content": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "listItem"
+                    },
+                    "content": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "paragraph"
+                              },
+                              "content": {
+                                "type": "array",
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "text"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 10000
+                                        },
+                                        "marks": {
+                                          "type": "array",
+                                          "items": {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "const": "bold"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "const": "italic"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "const": "code"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "const": "link"
+                                                  },
+                                                  "attrs": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "href": {
+                                                        "type": "string",
+                                                        "maxLength": 2000,
+                                                        "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)"
+                                                      },
+                                                      "newTab": {
+                                                        "type": "boolean"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "href"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type",
+                                                  "attrs"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "hardBreak"
+                                        }
+                                      },
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "$ref": "#/$defs/__schema0"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "type": "media",
+      "name": "Media",
+      "description": "An image or video from the media library. Set aspectRatio in its style to crop it to a shape; the focal point keeps the important part in view.",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "default": null,
+            "description": "An image or video from the media library.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alt": {
+            "default": "",
+            "description": "Describes the image for people who cannot see it. Leave empty only for decoration.",
+            "type": "string",
+            "maxLength": 300
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "fit": {
+            "default": "cover",
+            "type": "string",
+            "enum": [
+              "cover",
+              "contain"
+            ]
+          },
+          "focal": {
+            "description": "The point to keep in view when the image is cropped, from 0 to 1 on each axis.",
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "button",
+      "name": "Button",
+      "description": "A call to action that links somewhere. Use the link variant for a quieter, inline-looking link.",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [
+        {
+          "name": "primary",
+          "label": "Primary",
+          "description": "The main action in a section."
+        },
+        {
+          "name": "secondary",
+          "label": "Secondary",
+          "description": "A supporting action next to a primary one."
+        },
+        {
+          "name": "link",
+          "label": "Link",
+          "description": null
+        }
+      ],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "href": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)"
+          },
+          "newTab": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "icon",
+      "name": "Icon",
+      "description": "A line icon from the Lucide set. It takes the text colour; size it with width and height.",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "A Lucide icon name, such as \"arrow-right\" or \"sparkles\"."
+          },
+          "label": {
+            "description": "What the icon means, for screen readers. Leave empty when it is decorative.",
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "shape",
+      "name": "Shape",
+      "description": "A decorative vector shape filled with the text colour (set color, often a colour token). Combine with a layer to sit shapes behind or around content; a wave makes a soft edge between sections.",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": true
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "shape": {
+            "default": "blob",
+            "type": "string",
+            "enum": [
+              "circle",
+              "square",
+              "pill",
+              "blob",
+              "wave",
+              "arch"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "type": "embed",
+      "name": "Embed",
+      "description": "A video from YouTube or Vimeo, in a 16:9 frame by default (change aspectRatio in its style).",
+      "category": "element",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https:\\/\\/",
+            "description": "A YouTube or Vimeo video address. Anything else is shown as a link."
+          },
+          "title": {
+            "default": "Embedded video",
+            "description": "Describes the embed for screen readers.",
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

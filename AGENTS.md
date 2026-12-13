@@ -46,6 +46,13 @@ The admin must look modern, professional and identical in style across every scr
 - Every CMS route lives under `/admin`. After a write, flash feedback with `crate::http::toast::success(...)` and redirect. Client code uses `toast` from `@/lib/toast`.
 - Add new admin sections to the `navigation` list in `admin-layout.tsx`, gated by an ability shared from `HandleInertiaRequests`.
 
+## Blocks
+
+- Each block lives in `resources/js/blocks/{type}/` as `schema.ts` (a `defineBlock` with a zod props schema and an LLM-facing description) and `Block.tsx` (the component). Register it in `registry.ts` and `render.tsx`.
+- `schema.ts`, `define.ts` and `registry.ts` also run under plain Node to build the manifest: import with relative `.ts` paths and `import type`, never `@/` aliases or React.
+- After changing a block schema or the style allowlist, run `npm run blocks:manifest` and commit `resources/blocks.manifest.json`; Rust validates content against it.
+- Blocks style themselves through style objects (`style` from props, `variants`) using `token:` references, not Tailwind classes: the published site and the preview iframe don't load the admin's CSS.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

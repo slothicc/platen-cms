@@ -1,7 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { History } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { History, LayoutTemplate } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
+import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,6 +48,9 @@ function readablePath(pointer: string) {
 }
 
 export default function ShowRevision({ page, revision, author, changes }: Props) {
+    const [width, setWidth] = useState<PreviewWidth>('desktop');
+    const blocks = (revision.content as { blocks?: unknown[] } | null)?.blocks ?? [];
+
     return (
         <>
             <Head title={`Version ${revision.number} · ${page.title}`} />
@@ -62,6 +66,27 @@ export default function ShowRevision({ page, revision, author, changes }: Props)
             />
 
             <div className="grid gap-6">
+                <Card className="overflow-hidden">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b">
+                        <div className="grid gap-1">
+                            <CardTitle>Preview</CardTitle>
+                            <CardDescription>How this version looks with the default theme.</CardDescription>
+                        </div>
+                        {blocks.length > 0 && <PreviewWidthPicker value={width} onChange={setWidth} />}
+                    </CardHeader>
+                    {blocks.length > 0 ? (
+                        <div className="bg-muted/40 p-4 sm:p-6">
+                            <BlockPreview blocks={blocks} width={width} />
+                        </div>
+                    ) : (
+                        <EmptyState
+                            icon={LayoutTemplate}
+                            title="Nothing on this page yet"
+                            description="Blocks added in the page editor will appear here."
+                        />
+                    )}
+                </Card>
+
                 <Card className="overflow-hidden">
                     <CardHeader className="border-b">
                         <CardTitle>Changes</CardTitle>

@@ -75,5 +75,11 @@ jobs:
             - name: Lint and format
               run: npm run check
 
+            - name: Block manifest is up to date
+              run: npm run blocks:manifest && git diff --exit-code resources/blocks.manifest.json
+
+            - name: Test
+              run: npm test
+
             - name: Build assets
               run: npm run build

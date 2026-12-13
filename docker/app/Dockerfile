@@ -13,5 +13,5 @@ WORKDIR /app
 EXPOSE 8000
 
 CMD ["watchexec", "--restart", "--stop-timeout", "25s", "--debounce", "300ms", \
-     "--watch", "src", "--watch", "database", "--watch", "Cargo.toml", "--watch", "Cargo.lock", "--watch", ".env", \
+     "--watch", "src", "--watch", "database", "--watch", "Cargo.toml", "--watch", "Cargo.lock", "--watch", ".env", "--watch", "resources/blocks.manifest.json", \
      "--", "start-app"]

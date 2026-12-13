@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+import { defineBlock } from '../define.ts';
+
+export const props = z.strictObject({
+    media_id: z.int().positive().nullable().default(null).describe('An image or video from the media library.'),
+    alt: z
+        .string()
+        .max(300)
+        .default('')
+        .describe('Describes the image for people who cannot see it. Leave empty only for decoration.'),
+    caption: z.string().max(500).optional(),
+    fit: z.enum(['cover', 'contain']).default('cover'),
+    focal: z
+        .strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+        .optional()
+        .describe('The point to keep in view when the image is cropped, from 0 to 1 on each axis.'),
+});
+
+export type MediaProps = z.output<typeof props>;
+
+export default defineBlock({
+    type: 'media',
+    name: 'Media',
+    category: 'element',
+    version: 1,
+    description:
+        'An image or video from the media library. Set aspectRatio in its style to crop it to a shape; the focal ' +
+        'point keeps the important part in view.',
+    props,
+    accepts: { effects: true },
+    style: () => ({ base: { margin: '0', overflow: 'hidden', borderRadius: 'token:radius.md' } }),
+});

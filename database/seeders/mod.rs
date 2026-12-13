@@ -54,7 +54,11 @@ async fn about_page(author: &User) -> laravel::Result<()> {
     draft["blocks"][0]["children"]
         .as_array_mut()
         .expect("children is a list")
-        .push(json!({ "id": "b3", "type": "text", "props": { "text": "We build calm, fast websites." } }));
+        .push(
+            json!({ "id": "b3", "type": "text", "props": { "content": { "type": "doc", "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "We build calm, fast websites." }] },
+        ] } } }),
+        );
     content::commit_revision(&page, author, second.id, draft, Some("Rewrite the intro".into())).await?;
 
     Ok(())

@@ -6,10 +6,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::blocks::{self, SCHEMA_VERSION};
 use crate::models::{AuthorType, Document, DocumentKind, Revision, User, WorkingCopy};
-
-/// The version of the content format that new revisions are written in.
-pub const SCHEMA_VERSION: i32 = 1;
 
 /// Raised when someone saved the document after the caller started from an older revision.
 #[derive(Debug, thiserror::Error, Status)]
@@ -35,6 +33,8 @@ pub struct NewDocument {
 
 /// Creates a document together with its first revision, so every document always has a draft.
 pub async fn create_document(author: &User, new: NewDocument) -> laravel::Result<Document> {
+    validate(new.kind, &new.content)?;
+
     db::transaction(async |_| {
         let mut document = create!(Document {
             kind: new.kind,
@@ -100,6 +100,8 @@ pub async fn commit_revision(
     content: Value,
     message: Option<String>,
 ) -> laravel::Result<Option<Revision>> {
+    validate(document.kind, &content)?;
+
     db::transaction(async |_| {
         let mut current = Document::query()
             .filter(Document::id.eq(document.id))
@@ -143,6 +145,14 @@ pub async fn commit_revision(
         Ok(Some(revision))
     })
     .await
+}
+
+/// Every revision must be valid for its kind. Unsaved working copies may be mid-edit, so they aren't checked.
+fn validate(kind: DocumentKind, content: &Value) -> Result<(), blocks::InvalidContent> {
+    match kind.has_blocks() {
+        true => blocks::validate(content),
+        false => Ok(()),
+    }
 }
 
 #[derive(Debug, Serialize, db::FromRow)]
