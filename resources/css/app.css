@@ -103,10 +103,11 @@
         }
     }
 
+    /* Dialogs centre themselves with the `translate` property, so the animation only uses `transform`. */
     @keyframes dialog-in {
         from {
             opacity: 0;
-            transform: translate(-50%, -48%) scale(0.97);
+            transform: translateY(0.5rem) scale(0.97);
         }
     }
 
