@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    dashboard, home, new_passwords, password_reset_links, profile, profile_password, sessions, users,
+    dashboard, home, new_passwords, page_revisions, pages, password_reset_links, profile, profile_password, sessions,
+    users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -24,6 +25,14 @@ pub fn routes(route: &mut Router) {
         route.middleware(Authenticate).group(|route| {
             route.get("/", dashboard::show);
             route.post("/logout", sessions::destroy);
+
+            route.get("/pages", pages::index);
+            route.get("/pages/create", pages::create);
+            route.post("/pages", pages::store);
+            route.get("/pages/{document}", pages::show);
+            route
+                .get("/pages/{document}/revisions/{revision}", page_revisions::show)
+                .scope_bindings();
 
             resource!(users).except([Action::Show]);
             route.get("/profile", profile::edit);

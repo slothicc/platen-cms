@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LayoutDashboard, type LucideIcon, Menu, Users, X } from 'lucide-react';
+import { FileText, LayoutDashboard, type LucideIcon, Menu, Users, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -24,6 +24,10 @@ type NavSection = {
 const navigation: NavSection[] = [
     {
         items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
+    },
+    {
+        label: 'Content',
+        items: [{ label: 'Pages', href: '/admin/pages', icon: FileText, visible: (auth) => auth.can.viewPages }],
     },
     {
         label: 'Administration',

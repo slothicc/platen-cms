@@ -375,9 +375,10 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
 
 ### Phase 2: Content Core
 
-* **Module:** Documents and Revisions
-    * [ ] Migrations and models: `documents`, `revisions`, `working_copies`
-    * [ ] Actions: create document, autosave working copy, commit revision, list/diff revisions
+* **Module:** Documents and Revisions ✅
+    * [x] Migrations and models: `documents` (UUID keys, slug unique per kind), `revisions` (append-only, numbered per document), `working_copies` (one per document, owned by the editing user until Phase 3 adds `lock_id`). `collection_id`, `published_content`, `publish_at` and `deleted_at` are added by the modules that use them
+    * [x] Actions in `src/actions/content.rs`: create document (with revision 1), autosave working copy, commit revision (row-locked, skips unchanged content, rejects stale bases with a `409 StaleRevision`), history, and changes as an RFC 6902 JSON Patch (`json-patch` crate)
+    * [x] Admin Pages section: list, create (title + auto-filled address), page overview with history, and a version screen showing its changes and content. Autosave/commit endpoints arrive with the Page Editor, which is their first client
 * **Module:** Block Registry and Primitives
     * [ ] Block definition format (zod schema, variants, description, binding/children/effects/interactive flags)
     * [ ] Build step emitting `blocks.manifest.json`. Rust loads it and validates content against it
@@ -549,7 +550,8 @@ CREATE TABLE revisions (
 
 CREATE TABLE working_copies (
     document_id      UUID PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
-    lock_id          BIGINT NOT NULL,
+    user_id          BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, -- the editor
+    lock_id          BIGINT NOT NULL,              -- added in Phase 3
     base_revision_id BIGINT NOT NULL REFERENCES revisions(id),
     content          JSONB NOT NULL,
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()

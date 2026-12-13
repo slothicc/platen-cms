@@ -17,3 +17,16 @@ const dateFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short
 export function formatDate(value: string) {
     return dateFormat.format(new Date(value));
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat('en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+});
+
+export function formatDateTime(value: string) {
+    return `${dateTimeFormat.format(new Date(value))} UTC`;
+}
