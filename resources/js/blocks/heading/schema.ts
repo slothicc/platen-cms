@@ -20,6 +20,7 @@ export default defineBlock({
         'A title for the page or a section. Its size follows its level; override fontSize with a type token ' +
         '(such as token:type.display) for a larger statement heading.',
     props,
+    inline: { prop: 'text' },
     starter: { props: { text: 'Heading' } },
     style: ({ level }) => ({
         base: {

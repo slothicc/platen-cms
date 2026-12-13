@@ -1,4 +1,4 @@
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { type Editor, EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { Bold, Code, Italic, Link2, List, ListOrdered, type LucideIcon, Unlink } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -17,20 +17,23 @@ type RichTextEditorProps = {
 };
 
 /** Formatted text limited to what the text block stores: paragraphs, lists, bold, italic, code and links. */
+/** TipTap configured to produce only what the text block stores. */
+export const richTextExtensions = () => [
+    StarterKit.configure({
+        heading: false,
+        blockquote: false,
+        codeBlock: false,
+        horizontalRule: false,
+        strike: false,
+        underline: false,
+        link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+    }),
+];
+
 export function RichTextEditor({ id, value, onChange, invalid }: RichTextEditorProps) {
     const editor = useEditor({
         immediatelyRender: false,
-        extensions: [
-            StarterKit.configure({
-                heading: false,
-                blockquote: false,
-                codeBlock: false,
-                horizontalRule: false,
-                strike: false,
-                underline: false,
-                link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
-            }),
-        ],
+        extensions: richTextExtensions(),
         content: toEditor(value),
         editorProps: {
             attributes: {
@@ -62,7 +65,7 @@ export function RichTextEditor({ id, value, onChange, invalid }: RichTextEditorP
     );
 }
 
-function Toolbar({ editor }: { editor: NonNullable<ReturnType<typeof useEditor>> }) {
+export function Toolbar({ editor }: { editor: Editor }) {
     const state = useEditorState({
         editor,
         selector: ({ editor }) => ({

@@ -1,9 +1,9 @@
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { blockSelector, prepareBlocks } from '@/blocks/document';
-import { BlockTree } from '@/blocks/render';
+import { prepareBlocks } from '@/blocks/document';
+import { type BlockOverride, BlockTree } from '@/blocks/render';
 import { baseCss, tokensCss } from '@/blocks/tokens';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 
@@ -30,7 +30,7 @@ export function PreviewWidthPicker({
         <SegmentedControl
             label="Preview width"
             value={value}
-            onValueChange={onChange}
+            onValueChange={(width) => width && onChange(width)}
             options={Object.entries(previewWidths).map(([width, { label, icon }]) => ({
                 value: width as PreviewWidth,
                 label,
@@ -43,26 +43,28 @@ export function PreviewWidthPicker({
 type BlockPreviewProps = {
     blocks: unknown;
     width?: PreviewWidth;
-    /** In the editor: the highlighted block, and a callback for clicks on blocks. */
-    selectedId?: string | null;
-    onSelect?: (id: string | null) => void;
+    /** For the editor: swap how particular blocks render, such as with an inline editor. */
+    override?: BlockOverride;
+    /** For the editor: the frame's document once it has loaded, to listen for pointer and drag events. */
+    onFrame?: (frame: Document | null) => void;
+    /** For the editor: extra CSS inside the frame. */
+    frameCss?: string;
+    /** For the editor: drawn over the frame, in the frame's coordinates (the frame never scrolls itself). */
+    overlay?: ReactNode;
 };
-
-/** Outlines for the editor, in the admin's own primary colour, read when the frame loads. */
-function selectionCss(selectedId: string | null | undefined) {
-    const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || 'blue';
-    const selected = selectedId
-        ? `${blockSelector(selectedId)}{outline:2px solid ${primary}!important;outline-offset:-2px}`
-        : '';
-
-    return `[data-block]{cursor:default}[data-block]:hover:not(:has([data-block]:hover)){outline:1px dashed ${primary};outline-offset:-1px}${selected}`;
-}
 
 /**
  * Renders blocks the way the published site will, inside an iframe so the admin's styles and the site's
  * styles never mix and breakpoints respond to the preview's width. Links don't navigate.
  */
-export function BlockPreview({ blocks, width = 'desktop', selectedId, onSelect }: BlockPreviewProps) {
+export function BlockPreview({
+    blocks,
+    width = 'desktop',
+    override,
+    onFrame,
+    frameCss = '',
+    overlay,
+}: BlockPreviewProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
@@ -76,46 +78,43 @@ export function BlockPreview({ blocks, width = 'desktop', selectedId, onSelect }
         const resize = new ResizeObserver(() => setHeight(body.ownerDocument.documentElement.scrollHeight));
         resize.observe(body);
 
-        const click = (event: MouseEvent) => {
-            const target = event.target as Element;
-            if (target.closest('a')) {
+        const stopLinks = (event: MouseEvent) => {
+            if ((event.target as Element).closest('a')) {
                 event.preventDefault();
             }
-            onSelect?.(target.closest('[data-block]')?.getAttribute('data-block') ?? null);
         };
-        body.addEventListener('click', click);
+        body.addEventListener('click', stopLinks);
+        onFrame?.(body.ownerDocument);
 
         return () => {
             resize.disconnect();
-            body.removeEventListener('click', click);
+            body.removeEventListener('click', stopLinks);
+            onFrame?.(null);
         };
-    }, [body, onSelect]);
-
-    useEffect(() => {
-        if (body && selectedId) {
-            body.querySelector(blockSelector(selectedId))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-    }, [body, selectedId]);
+    }, [body, onFrame]);
 
     return (
-        <>
+        <div
+            className="relative mx-auto max-w-full transition-[width] duration-300"
+            style={{ width: previewWidths[width].width }}
+        >
             <iframe
                 ref={frame}
                 srcDoc={frameDocument}
                 onLoad={() => setBody(frame.current?.contentDocument?.body ?? null)}
                 title="Page preview"
-                className="mx-auto block max-w-full border-0 bg-white shadow-sm transition-[width] duration-300"
-                style={{ width: previewWidths[width].width, height }}
+                className="block w-full border-0 bg-white shadow-sm"
+                style={{ height }}
             />
+            {overlay}
             {body &&
                 createPortal(
                     <>
-                        <style>{tokensCss() + baseCss + prepared.css}</style>
-                        {onSelect && <style>{selectionCss(selectedId)}</style>}
-                        <BlockTree blocks={prepared.blocks} />
+                        <style>{tokensCss() + baseCss + prepared.css + frameCss}</style>
+                        <BlockTree blocks={prepared.blocks} override={override} />
                     </>,
                     body,
                 )}
-        </>
+        </div>
     );
 }

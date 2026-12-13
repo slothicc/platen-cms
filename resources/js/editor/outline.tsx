@@ -1,8 +1,7 @@
-import { ChevronRight, Copy, GripVertical, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Copy, GripVertical, MoreHorizontal, Trash2 } from 'lucide-react';
 import { type DragEvent, useState } from 'react';
 
 import type { BlockNode } from '@/blocks/document';
-import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -28,12 +27,11 @@ type OutlineProps = {
     onMove: (id: string, target: DropTarget) => void;
     onDuplicate: (id: string) => void;
     onRemove: (id: string) => void;
-    onAdd: () => void;
 };
 
 /** The page's blocks as a tree. Designers drag rows to reorder and nest them. */
 export function Outline(props: OutlineProps) {
-    const { blocks, locked, onAdd } = props;
+    const { blocks, locked } = props;
     const [dragging, setDragging] = useState<string | null>(null);
     const [hint, setHint] = useState<Hint | null>(null);
 
@@ -47,15 +45,6 @@ export function Outline(props: OutlineProps) {
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex h-11 shrink-0 items-center justify-between border-b px-3">
-                <h2 className="text-[13px] font-semibold">Outline</h2>
-                {!locked && (
-                    <Button size="sm" variant="ghost" onClick={onAdd} className="-mr-1.5 h-7 px-2">
-                        <Plus />
-                        Add block
-                    </Button>
-                )}
-            </div>
             <div
                 role="tree"
                 aria-label="Page blocks"
@@ -67,7 +56,7 @@ export function Outline(props: OutlineProps) {
             >
                 {blocks.length === 0 ? (
                     <p className="px-2 py-6 text-center text-[13px] text-muted-foreground">
-                        This page is empty. {!locked && 'Add a block to start.'}
+                        This page is empty. {!locked && 'Drag a block onto the page to start.'}
                     </p>
                 ) : (
                     <Rows

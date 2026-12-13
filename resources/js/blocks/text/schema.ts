@@ -59,6 +59,7 @@ export default defineBlock({
         'Paragraphs and lists of rich text with bold, italic, code and links, stored as a ProseMirror document ' +
         '({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Hello" }] }] }).',
     props,
+    inline: { prop: 'content', rich: true },
     starter: {
         props: {
             content: {

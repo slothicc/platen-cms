@@ -4,33 +4,42 @@ import {
     CircleAlert,
     CloudCheck,
     CloudOff,
+    LayoutGrid,
+    ListTree,
     LoaderCircle,
     PanelLeft,
     PanelRight,
+    Plus,
     Redo2,
     RefreshCw,
     Settings2,
     Undo2,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import type { StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
-import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
+import { previewWidths, PreviewWidthPicker } from '@/components/block-preview';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
+import { ResizeHandle, usePanelWidth } from '@/components/ui/resize-handle';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Toaster } from '@/components/ui/toaster';
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { blockName } from '@/editor/block-meta';
+import { BlockLibrary } from '@/editor/block-library';
 import { BlockPicker } from '@/editor/block-picker';
+import { Canvas, type Editing } from '@/editor/canvas';
+import { drag, type DragPayload } from '@/editor/drag';
 import { editorReducer, initialState } from '@/editor/history';
 import { Inspector } from '@/editor/inspector';
 import { Outline } from '@/editor/outline';
 import { PagePanel } from '@/editor/page-panel';
+import type { Device } from '@/editor/responsive';
 import {
     acceptsChildren,
     canContain,
@@ -74,8 +83,11 @@ type ErrorList = { field: string; message: string }[];
 function Editor({ page, draft, workingCopy, can }: Props) {
     const [state, dispatch] = useReducer(editorReducer, workingCopy?.content ?? draft.content, initialState);
     const { content, selectedId } = state;
-    const [width, setWidth] = useState<PreviewWidth>('desktop');
-    const [picking, setPicking] = useState(false);
+    const [device, setDevice] = useState<Device>('desktop');
+    const [editing, setEditing] = useState<Editing | null>(null);
+    const [picking, setPicking] = useState<'selection' | 'end' | null>(null);
+    const outlinePanel = usePanelWidth({ storageKey: 'platen.editor.left', initial: 288, min: 240, max: 480 });
+    const settingsPanel = usePanelWidth({ storageKey: 'platen.editor.right', initial: 336, min: 280, max: 640 });
     const [saving, setSaving] = useState(false);
     const [panel, setPanel] = useState<'outline' | 'inspector' | null>(null);
     const [errors, setErrors] = useState<{ byBlock: Record<string, ErrorList>; page: ErrorList }>({
@@ -101,31 +113,52 @@ function Editor({ page, draft, workingCopy, can }: Props) {
 
     // Where a new block goes: inside the selected block if it takes children, otherwise just after it.
     const insertion = useMemo(() => {
-        if (selected && acceptsChildren(selected.type)) {
+        if (picking === 'end' || !selected) {
+            return { parent: null, index: content.blocks.length, label: 'at the end of the page' };
+        }
+        if (acceptsChildren(selected.type)) {
             return {
                 parent: selected,
                 index: selected.children?.length ?? 0,
                 label: `inside ${blockName(selected.type)}`,
             };
         }
-        if (selected) {
-            const position = findPosition(content.blocks, selected.id);
-            return {
-                parent: position?.parent ?? null,
-                index: (position?.index ?? content.blocks.length - 1) + 1,
-                label: `after ${blockName(selected.type)}`,
-            };
-        }
-        return { parent: null, index: content.blocks.length, label: 'at the end of the page' };
-    }, [selected, content.blocks]);
+        const position = findPosition(content.blocks, selected.id);
+        return {
+            parent: position?.parent ?? null,
+            index: (position?.index ?? content.blocks.length - 1) + 1,
+            label: `after ${blockName(selected.type)}`,
+        };
+    }, [picking, selected, content.blocks]);
 
     const addBlock = (type: string) => {
         const block = createBlock(type);
-        change((blocks) => insertBlock(blocks, insertion.parent?.id ?? null, insertion.index, block), {
-            select: block.id,
-        });
-        setPicking(false);
+        const parentId = insertion.parent && canContain(insertion.parent.type, type) ? insertion.parent.id : null;
+        const index = parentId === (insertion.parent?.id ?? null) ? insertion.index : content.blocks.length;
+        change((blocks) => insertBlock(blocks, parentId, index, block), { select: block.id });
+        setPicking(null);
     };
+
+    const dropBlock = (payload: DragPayload, target: { parentId: string | null; index: number }) => {
+        if (payload.kind === 'new') {
+            const block = createBlock(payload.type);
+            change((blocks) => insertBlock(blocks, target.parentId, target.index, block), { select: block.id });
+            return;
+        }
+
+        const from = findPosition(content.blocks, payload.id);
+        const sameParent = (from?.parent?.id ?? null) === target.parentId;
+        if (from && sameParent && (target.index === from.index || target.index === from.index + 1)) return;
+        change((blocks) => moveBlock(blocks, payload.id, target.parentId, target.index), { select: payload.id });
+    };
+
+    const removeSelected = (id: string) =>
+        change((blocks) => removeBlock(blocks, id), { select: selectedId === id ? null : selectedId });
+
+    // Editing text on the canvas ends when another block is selected.
+    useEffect(() => {
+        setEditing((current) => (current && current.id !== selectedId ? null : current));
+    }, [selectedId]);
 
     const saveVersion = (message: string) => {
         const submitted: PageContent = { ...content, blocks: withoutEmptyStyles(content.blocks) };
@@ -145,23 +178,40 @@ function Editor({ page, draft, workingCopy, can }: Props) {
         );
     };
 
+    const shortcuts = useRef<(event: KeyboardEvent) => void>(() => {});
+    shortcuts.current = (event: KeyboardEvent) => {
+        const target = event.target as Element;
+        const typing = target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+        const mod = event.metaKey || event.ctrlKey;
+        // Menus, popovers and dialogs handle their own keys, such as Escape to close.
+        if (
+            event.defaultPrevented ||
+            target.closest?.('[data-radix-popper-content-wrapper], [role="dialog"], [role="menu"]')
+        ) {
+            return;
+        }
+
+        if (event.key === 'Escape' && editing) {
+            setEditing(null);
+        } else if (typing) {
+            return;
+        } else if (mod && event.key.toLowerCase() === 'z') {
+            event.preventDefault();
+            dispatch({ type: event.shiftKey ? 'redo' : 'undo' });
+        } else if (event.key === 'Escape') {
+            select(null);
+        } else if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId && design) {
+            event.preventDefault();
+            removeSelected(selectedId);
+        }
+    };
+
     useEffect(() => {
-        const shortcuts = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement;
-            const typing = target.closest('input, textarea, select, [contenteditable="true"]');
-            const mod = event.metaKey || event.ctrlKey;
+        const listener = (event: KeyboardEvent) => shortcuts.current(event);
+        window.addEventListener('keydown', listener);
 
-            if (mod && event.key.toLowerCase() === 'z' && !typing) {
-                event.preventDefault();
-                dispatch({ type: event.shiftKey ? 'redo' : 'undo' });
-            } else if (event.key === 'Escape' && !typing) {
-                select(null);
-            }
-        };
-        window.addEventListener('keydown', shortcuts);
-
-        return () => window.removeEventListener('keydown', shortcuts);
-    }, [select]);
+        return () => window.removeEventListener('keydown', listener);
+    }, []);
 
     const errorIds = new Set(Object.keys(errors.byBlock));
     const pageErrors = errors.page.filter((error) => !error.field.startsWith('meta.') && error.field !== 'template');
@@ -181,10 +231,7 @@ function Editor({ page, draft, workingCopy, can }: Props) {
                 const copy = duplicateBlock(content.blocks, id);
                 change(() => copy.blocks, { select: copy.id });
             }}
-            onRemove={(id) =>
-                change((blocks) => removeBlock(blocks, id), { select: selectedId === id ? null : selectedId })
-            }
-            onAdd={() => setPicking(true)}
+            onRemove={removeSelected}
         />
     );
 
@@ -205,6 +252,8 @@ function Editor({ page, draft, workingCopy, can }: Props) {
                     key,
                 })
             }
+            device={device}
+            onDevice={setDevice}
         />
     ) : (
         <PagePanel
@@ -245,7 +294,7 @@ function Editor({ page, draft, workingCopy, can }: Props) {
                 </div>
 
                 <div className="ml-auto flex items-center gap-1">
-                    <PreviewWidthPicker value={width} onChange={setWidth} />
+                    <PreviewWidthPicker value={device} onChange={setDevice} />
                     <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
                     <Tooltip label="Undo">
                         <Button
@@ -330,37 +379,93 @@ function Editor({ page, draft, workingCopy, can }: Props) {
             <div className="relative flex min-h-0 flex-1">
                 <aside
                     className={cn(
-                        'w-72 shrink-0 border-r bg-surface',
+                        'relative shrink-0 border-r bg-surface',
                         panel === 'outline' ? 'absolute inset-y-0 left-0 z-20 shadow-xl' : 'hidden lg:block',
                     )}
+                    style={{ width: outlinePanel.width }}
                 >
-                    {outline}
+                    <Tabs defaultValue={design ? 'blocks' : 'outline'} className="flex h-full flex-col">
+                        <TabsList className="shrink-0">
+                            {design && (
+                                <TabsTrigger value="blocks">
+                                    <LayoutGrid />
+                                    Blocks
+                                </TabsTrigger>
+                            )}
+                            <TabsTrigger value="outline">
+                                <ListTree />
+                                Outline
+                            </TabsTrigger>
+                        </TabsList>
+                        {design && (
+                            <TabsContent value="blocks" className="min-h-0 flex-1 overflow-y-auto">
+                                <BlockLibrary onAdd={addBlock} />
+                            </TabsContent>
+                        )}
+                        <TabsContent value="outline" className="min-h-0 flex-1">
+                            {outline}
+                        </TabsContent>
+                    </Tabs>
+                    <ResizeHandle panel={outlinePanel} edge="right" label="Resize the blocks panel" />
                 </aside>
 
                 <main
-                    className="min-w-0 flex-1 overflow-y-auto bg-muted/60 p-3 sm:p-6"
+                    className="min-w-0 flex-1 overflow-y-auto bg-muted/60 p-3 sm:p-8"
                     onClick={(event) => event.target === event.currentTarget && select(null)}
                 >
                     {content.blocks.length === 0 ? (
-                        <EmptyCanvas design={design} onAdd={() => setPicking(true)} />
+                        <EmptyCanvas design={design} onAdd={() => setPicking('end')} onDrop={dropBlock} />
                     ) : (
-                        <BlockPreview blocks={content.blocks} width={width} selectedId={selectedId} onSelect={select} />
+                        <Canvas
+                            blocks={content.blocks}
+                            width={device}
+                            selectedId={selectedId}
+                            editing={editing}
+                            design={design}
+                            onSelect={select}
+                            onEdit={setEditing}
+                            onInlineChange={(id, prop, value) =>
+                                change(
+                                    (blocks) =>
+                                        updateBlock(blocks, id, (block) => ({
+                                            ...block,
+                                            props: { ...(block.props as object), [prop]: value },
+                                        })),
+                                    { key: `${id}.${prop}` },
+                                )
+                            }
+                            onDrop={dropBlock}
+                            onAdd={() => setPicking('selection')}
+                            onDuplicate={(id) => {
+                                const copy = duplicateBlock(content.blocks, id);
+                                change(() => copy.blocks, { select: copy.id });
+                            }}
+                            onRemove={removeSelected}
+                            onFrameKeyDown={(event) => shortcuts.current(event)}
+                            after={
+                                design && (
+                                    <AddSection width={device} onAdd={() => setPicking('end')} onDrop={dropBlock} />
+                                )
+                            }
+                        />
                     )}
                 </main>
 
                 <aside
                     className={cn(
-                        'w-80 shrink-0 overflow-y-auto border-l bg-surface',
+                        'relative shrink-0 border-l bg-surface',
                         panel === 'inspector' ? 'absolute inset-y-0 right-0 z-20 shadow-xl' : 'hidden lg:block',
                     )}
+                    style={{ width: settingsPanel.width }}
                 >
-                    {inspector}
+                    <div className="h-full overflow-y-auto">{inspector}</div>
+                    <ResizeHandle panel={settingsPanel} edge="left" label="Resize the settings panel" />
                 </aside>
             </div>
 
             <BlockPicker
-                open={picking}
-                onOpenChange={setPicking}
+                open={picking !== null}
+                onOpenChange={(open) => setPicking(open ? 'selection' : null)}
                 placement={insertion.label}
                 allowed={(type) => canContain(insertion.parent?.type ?? null, type)}
                 onPick={addBlock}
@@ -480,13 +585,82 @@ function SaveVersionDialog({
     );
 }
 
-function EmptyCanvas({ design, onAdd }: { design: boolean; onAdd: () => void }) {
+function useDropZone(onDrop: (payload: DragPayload, target: { parentId: null; index: number }) => void, index: number) {
+    const [over, setOver] = useState(false);
+
+    return {
+        over,
+        handlers: {
+            onDragOver: (event: DragEvent<HTMLElement>) => {
+                if (drag.current) {
+                    event.preventDefault();
+                    setOver(true);
+                }
+            },
+            onDragLeave: () => setOver(false),
+            onDrop: (event: DragEvent<HTMLElement>) => {
+                event.preventDefault();
+                setOver(false);
+                const payload = drag.current;
+                drag.end();
+                if (payload) onDrop(payload, { parentId: null, index });
+            },
+        },
+    };
+}
+
+function AddSection({
+    width,
+    onAdd,
+    onDrop,
+}: {
+    width: Device;
+    onAdd: () => void;
+    onDrop: (payload: DragPayload, target: { parentId: string | null; index: number }) => void;
+}) {
+    const zone = useDropZone(onDrop, Number.MAX_SAFE_INTEGER);
+
     return (
-        <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-dashed bg-surface px-6 py-16 text-center">
+        <button
+            type="button"
+            onClick={onAdd}
+            {...zone.handlers}
+            className={cn(
+                'mx-auto mt-4 flex h-20 max-w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed text-sm text-muted-foreground transition-[width,colors] duration-300',
+                'hover:border-primary/50 hover:text-foreground',
+                zone.over && 'border-primary bg-primary/10 text-foreground',
+            )}
+            style={{ width: previewWidths[width].width }}
+        >
+            <Plus className="size-4" />
+            Drag a block here, or click to add one at the end
+        </button>
+    );
+}
+
+function EmptyCanvas({
+    design,
+    onAdd,
+    onDrop,
+}: {
+    design: boolean;
+    onAdd: () => void;
+    onDrop: (payload: DragPayload, target: { parentId: string | null; index: number }) => void;
+}) {
+    const zone = useDropZone(onDrop, 0);
+
+    return (
+        <div
+            {...(design && zone.handlers)}
+            className={cn(
+                'mx-auto flex max-w-md flex-col items-center rounded-xl border border-dashed bg-surface px-6 py-16 text-center transition-colors',
+                zone.over && 'border-primary bg-primary/10',
+            )}
+        >
             <h2 className="text-sm font-semibold">This page has no blocks yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">
                 {design
-                    ? 'Start with a section, then fill it with headings, text and buttons.'
+                    ? 'Drag a section here from the Blocks panel, or add one below.'
                     : 'Ask an editor to lay out this page.'}
             </p>
             {design && (

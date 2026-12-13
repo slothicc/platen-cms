@@ -18,6 +18,7 @@ export default defineBlock({
     description: 'A call to action that links somewhere. Use the link variant for a quieter, inline-looking link.',
     props,
     accepts: { effects: true },
+    inline: { prop: 'label' },
     starter: { props: { label: 'Learn more', href: '/' } },
     variants: {
         primary: {

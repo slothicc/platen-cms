@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import Button from './button/Block';
 import Container from './container/Block';
@@ -36,11 +36,23 @@ const components: Record<string, ComponentType<BlockComponentProps<any>>> = {
     embed: Embed,
 };
 
-export function BlockTree({ blocks }: { blocks: PreparedBlock[] }) {
-    return blocks.map((block) => <RenderBlock key={block.id} block={block} />);
+/** Lets the editor replace how a block renders, such as with an inline editor. `undefined` keeps the default. */
+export type BlockOverride = (block: PreparedBlock) => ReactNode | undefined;
+
+export function blockComponent(type: string) {
+    return components[type];
 }
 
-function RenderBlock({ block }: { block: PreparedBlock }) {
+export function BlockTree({ blocks, override }: { blocks: PreparedBlock[]; override?: BlockOverride }) {
+    return blocks.map((block) => <RenderBlock key={block.id} block={block} override={override} />);
+}
+
+function RenderBlock({ block, override }: { block: PreparedBlock; override?: BlockOverride }) {
+    const custom = override?.(block);
+    if (custom !== undefined) {
+        return custom;
+    }
+
     const Component = components[block.type];
 
     if (block.problem || !Component) {
@@ -53,7 +65,7 @@ function RenderBlock({ block }: { block: PreparedBlock }) {
 
     return (
         <Component props={block.props} attributes={{ 'data-block': block.id, className: `pb-${block.type}` }}>
-            {block.children.length > 0 && <BlockTree blocks={block.children} />}
+            {block.children.length > 0 && <BlockTree blocks={block.children} override={override} />}
         </Component>
     );
 }

@@ -1,8 +1,10 @@
-import { CircleAlert, Paintbrush, Type } from 'lucide-react';
+import { CircleAlert, Paintbrush, SlidersHorizontal, Type } from 'lucide-react';
+import { useState } from 'react';
 
 import type { BlockDefinition, StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
+import { mergeStyles } from '@/blocks/style';
 import { Alert } from '@/components/ui/alert';
 import { Select } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,7 +12,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { blockIcon } from './block-meta';
 import { blockFields, fieldProblems, humanize } from './fields';
 import { PropsForm } from './props-form';
+import type { Device } from './responsive';
 import { StylePanel } from './style-panel';
+import { StyleTab } from './style-tab';
 
 type InspectorProps = {
     block: BlockNode;
@@ -19,11 +23,14 @@ type InspectorProps = {
     onProps: (props: Record<string, unknown>, key: string) => void;
     onVariant: (variant: string | undefined) => void;
     onStyle: (style: StyleObject | undefined, key: string) => void;
+    device: Device;
+    onDevice: (device: Device) => void;
 };
 
-export function Inspector({ block, design, errors, onProps, onVariant, onStyle }: InspectorProps) {
+export function Inspector({ block, design, errors, onProps, onVariant, onStyle, device, onDevice }: InspectorProps) {
     const definition = findDefinition(block.type);
     const Icon = blockIcon(block.type);
+    const [state, setState] = useState<'normal' | 'hover'>('normal');
 
     if (!definition) {
         return (
@@ -47,6 +54,12 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle }
     }
 
     const fields = blockFields(definition);
+    const parsed = definition.props.safeParse(props);
+    const variantName = block.variant ?? Object.keys(definition.variants ?? {})[0];
+    const defaults = mergeStyles(
+        parsed.success ? definition.style?.(parsed.data) : undefined,
+        variantName ? definition.variants?.[variantName]?.style : undefined,
+    );
     const content = (
         <div className="grid gap-4 p-4">
             {fields.length > 0 ? (
@@ -101,9 +114,32 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle }
                             <Paintbrush />
                             Style
                         </TabsTrigger>
+                        <TabsTrigger value="advanced">
+                            <SlidersHorizontal />
+                            Advanced
+                        </TabsTrigger>
                     </TabsList>
                     <TabsContent value="content">{content}</TabsContent>
-                    <TabsContent value="style" className="p-4">
+                    <TabsContent value="style">
+                        <StyleTab
+                            style={block.style}
+                            defaults={defaults}
+                            device={device}
+                            onDevice={onDevice}
+                            state={state}
+                            onState={setState}
+                            scope={block.id}
+                            onChange={onStyle}
+                        />
+                    </TabsContent>
+                    <TabsContent value="advanced" className="grid gap-3 p-4">
+                        <div>
+                            <h3 className="text-[13px] font-semibold">Custom CSS properties</h3>
+                            <p className="text-[13px] text-muted-foreground">
+                                Any allowed CSS property, per screen size or state. Use this for what the Style tab
+                                doesn't cover.
+                            </p>
+                        </div>
                         <StylePanel style={block.style} scope={block.id} onChange={onStyle} />
                     </TabsContent>
                 </Tabs>

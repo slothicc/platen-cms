@@ -187,6 +187,8 @@ export type BlockDefinition<Props extends z.ZodType = z.ZodType> = {
     };
     /** Needs client-side JavaScript on the published site. */
     interactive?: boolean;
+    /** A prop the editor lets people type into on the canvas; `rich` for rich text. */
+    inline?: { prop: string; rich?: boolean };
     /** What the editor inserts when someone adds this block. */
     starter?: Starter;
     /** The block's own styling, derived from its props. Variants and the author's style object override it. */
