@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Platen admin design tokens. Components only use these semantic names,
+ * so light and dark stay consistent across every screen.
+ */
+:root {
+    --background: oklch(0.985 0.002 265);
+    --foreground: oklch(0.2 0.02 268);
+    --surface: oklch(1 0 0);
+    --surface-foreground: oklch(0.2 0.02 268);
+    --sidebar: oklch(0.975 0.003 265);
+    --muted: oklch(0.962 0.004 265);
+    --muted-foreground: oklch(0.5 0.02 265);
+    --border: oklch(0.915 0.006 265);
+    --input: oklch(0.87 0.008 265);
+    --primary: oklch(0.46 0.19 268);
+    --primary-hover: oklch(0.41 0.18 268);
+    --primary-foreground: oklch(0.99 0.003 265);
+    --accent: oklch(0.95 0.025 268);
+    --accent-foreground: oklch(0.4 0.17 268);
+    --destructive: oklch(0.56 0.21 27);
+    --destructive-hover: oklch(0.5 0.2 27);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.58 0.14 158);
+    --warning: oklch(0.72 0.15 70);
+    --ring: oklch(0.58 0.17 268);
+}
+
+.dark {
+    --background: oklch(0.165 0.012 268);
+    --foreground: oklch(0.95 0.005 265);
+    --surface: oklch(0.205 0.014 268);
+    --surface-foreground: oklch(0.95 0.005 265);
+    --sidebar: oklch(0.185 0.013 268);
+    --muted: oklch(0.255 0.014 268);
+    --muted-foreground: oklch(0.7 0.015 265);
+    --border: oklch(0.285 0.015 268);
+    --input: oklch(0.34 0.016 268);
+    --primary: oklch(0.68 0.15 270);
+    --primary-hover: oklch(0.74 0.13 270);
+    --primary-foreground: oklch(0.16 0.02 268);
+    --accent: oklch(0.29 0.05 270);
+    --accent-foreground: oklch(0.86 0.07 270);
+    --destructive: oklch(0.64 0.19 25);
+    --destructive-hover: oklch(0.7 0.17 25);
+    --destructive-foreground: oklch(0.16 0.02 268);
+    --success: oklch(0.7 0.14 158);
+    --warning: oklch(0.8 0.14 75);
+    --ring: oklch(0.7 0.14 270);
+}
+
+@theme inline {
+    --font-sans:
+        'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-surface: var(--surface);
+    --color-surface-foreground: var(--surface-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-hover: var(--destructive-hover);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-ring: var(--ring);
+
+    --animate-toast-in: toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-fade-in: fade-in 150ms ease-out;
+    --animate-dialog-in: dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-sheet-in: sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+
+    @keyframes toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(0.5rem) scale(0.98);
+        }
+    }
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes dialog-in {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -48%) scale(0.97);
+        }
+    }
+
+    @keyframes sheet-in {
+        from {
+            transform: translateX(-100%);
+        }
+    }
+}
+
+@layer base {
+    * {
+        border-color: var(--color-border);
+    }
+
+    html {
+        color-scheme: light;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        background-color: var(--color-background);
+        color: var(--color-foreground);
+        font-feature-settings: 'cv11', 'ss01';
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

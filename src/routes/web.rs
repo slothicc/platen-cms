@@ -1,0 +1,38 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::PreventRequestForgery;
+use laravel::prelude::*;
+use laravel::routing::{Action, resource};
+
+use crate::http::handlers::{
+    dashboard, home, new_passwords, password_reset_links, profile, profile_password, sessions, users,
+};
+
+pub fn routes(route: &mut Router) {
+    route.get("/", home::show);
+
+    // Every CMS screen lives under /admin so the published site owns all other paths...
+    route.prefix("/admin").group(|route| {
+        route.middleware(RedirectIfAuthenticated).group(|route| {
+            route.get("/login", sessions::create);
+            route.post("/login", sessions::store);
+            route.get("/forgot-password", password_reset_links::create);
+            route.post("/forgot-password", password_reset_links::store);
+            route.get("/reset-password/{token}", new_passwords::create);
+            route.post("/reset-password", new_passwords::store);
+        });
+
+        route.middleware(Authenticate).group(|route| {
+            route.get("/", dashboard::show);
+            route.post("/logout", sessions::destroy);
+
+            resource!(users).except([Action::Show]);
+            route.get("/profile", profile::edit);
+            route.put("/profile", profile::update);
+            route.put("/profile/password", profile_password::update);
+        });
+    });
+
+    route
+        .fallback(async || laravel::abort(404))
+        .without_middleware::<PreventRequestForgery>();
+}

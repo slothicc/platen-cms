@@ -1,0 +1,76 @@
+services:
+    app:
+        build: docker/app
+        init: true
+        ports:
+            - '8000:8000'
+        environment:
+            SERVER_HOST: 0.0.0.0
+            SERVER_PORT: 8000
+            DATABASE_URL: postgres://postgres@postgres:5432/laravel
+            REDIS_URL: redis://redis:6379
+        volumes:
+            - .:/app
+            - cargo-registry:/usr/local/cargo/registry
+            - cargo-git:/usr/local/cargo/git
+            - cargo-build:/usr/local/cargo/build
+            - cargo-target:/target
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        stop_grace_period: 30s
+
+    # Inertia SSR server. Laravel always calls it at 127.0.0.1:13714, so it shares the app's network.
+    # Start it with `docker compose --profile ssr up -d` and set INERTIA_SSR=true in .env.
+    ssr:
+        image: node:24-trixie-slim
+        profiles: [ssr]
+        init: true
+        network_mode: service:app
+        working_dir: /app
+        command: sh -c "npm ci && npm run build:ssr && npm run ssr"
+        volumes:
+            - .:/app
+            # Linux node_modules, kept apart from the host's macOS/Windows ones...
+            - ssr-node-modules:/app/node_modules
+        depends_on:
+            - app
+
+    postgres:
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_DB: laravel
+            # Matches the passwordless DATABASE_URL in .env; the port is only published on localhost...
+            POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - postgres-data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'laravel']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: redis:8-alpine
+        ports:
+            - '127.0.0.1:6379:6379'
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    cargo-registry:
+    cargo-git:
+    cargo-build:
+    cargo-target:
+    postgres-data:
+    redis-data:
+    ssr-node-modules:
