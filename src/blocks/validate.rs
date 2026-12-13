@@ -90,17 +90,21 @@ impl Validator<'_> {
             self.errors.add("/schema_version", format!("must be {SCHEMA_VERSION}"));
         }
 
-        if !content
-            .get("template")
-            .and_then(Value::as_str)
-            .is_some_and(|name| NAME.is_match(name))
-        {
+        let templates = &self.registry.templates;
+        let template = content.get("template").and_then(Value::as_str);
+        if !template.is_some_and(|name| templates.iter().any(|known| known == name)) {
             self.errors
-                .add("/template", "must be a template name such as \"default\"");
+                .add("/template", format!("must be one of: {}", templates.join(", ")));
         }
 
-        if !content.get("meta").is_some_and(Value::is_object) {
-            self.errors.add("/meta", "must be an object");
+        match content.get("meta") {
+            Some(meta) => {
+                for error in self.registry.meta.iter_errors(meta) {
+                    self.errors
+                        .add(&format!("/meta{}", error.instance_path().as_str()), error.to_string());
+                }
+            }
+            None => self.errors.add("/meta", "is required"),
         }
 
         match content.get("blocks") {

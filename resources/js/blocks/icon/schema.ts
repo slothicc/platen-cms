@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { defineBlock, tokenName } from '../define.ts';
 
 export const props = z.strictObject({
-    name: tokenName.describe('A Lucide icon name, such as "arrow-right" or "sparkles".'),
+    name: tokenName
+        .describe('A Lucide icon name, such as "arrow-right" or "sparkles".')
+        .meta({ title: 'Icon', widget: 'icon' }),
     label: z
         .string()
         .max(120)
@@ -21,5 +23,6 @@ export default defineBlock({
     description: 'A line icon from the Lucide set. It takes the text colour; size it with width and height.',
     props,
     accepts: { effects: true },
+    starter: { props: { name: 'star' } },
     style: () => ({ base: { display: 'inline-block', width: '1.5em', height: '1.5em', flexShrink: 0 } }),
 });

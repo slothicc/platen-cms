@@ -62,4 +62,8 @@ impl DocumentPolicy {
     pub fn update(user: &User, _document: &Document) -> bool {
         user.role != Role::Viewer
     }
+
+    pub fn design(user: &User) -> bool {
+        user.can_design()
+    }
 }

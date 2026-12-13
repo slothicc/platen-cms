@@ -25,8 +25,21 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Com
 const itemClasses =
     'relative flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4 [&_svg]:text-muted-foreground';
 
-export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof Menu.Item>) {
-    return <Menu.Item className={cn(itemClasses, className)} {...props} />;
+export function DropdownMenuItem({
+    className,
+    destructive = false,
+    ...props
+}: ComponentProps<typeof Menu.Item> & { destructive?: boolean }) {
+    return (
+        <Menu.Item
+            className={cn(
+                itemClasses,
+                destructive && 'text-destructive data-highlighted:bg-destructive/10 [&_svg]:text-destructive',
+                className,
+            )}
+            {...props}
+        />
+    );
 }
 
 export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {

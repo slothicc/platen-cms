@@ -236,3 +236,20 @@ async fn invalid_content_is_never_saved(_app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+#[test]
+fn the_template_and_meta_must_match_the_manifest() {
+    let mut content = page(json!([]));
+    content["template"] = json!("brochure");
+    content["meta"] = json!({ "title": "x".repeat(200), "noindex": "yes", "keywords": "cms" });
+
+    let mut found = paths(content);
+    found.sort();
+
+    assert_eq!(found, ["/meta", "/meta/noindex", "/meta/title", "/template"]);
+
+    let mut valid = page(json!([]));
+    valid["template"] = json!("landing");
+    valid["meta"] = json!({ "title": "About us", "description": "Who we are.", "noindex": true });
+    assert!(blocks::validate(&valid).is_ok());
+}

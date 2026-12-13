@@ -27,6 +27,11 @@ impl User {
     pub fn is_admin(&self) -> bool {
         self.role == Role::Admin
     }
+
+    /// Design mode: arranging blocks and styling them. Authors work in content mode instead.
+    pub fn can_design(&self) -> bool {
+        matches!(self.role, Role::Admin | Role::Editor)
+    }
 }
 
 impl From<&User> for Address {

@@ -187,9 +187,19 @@ export type BlockDefinition<Props extends z.ZodType = z.ZodType> = {
     };
     /** Needs client-side JavaScript on the published site. */
     interactive?: boolean;
+    /** What the editor inserts when someone adds this block. */
+    starter?: Starter;
     /** The block's own styling, derived from its props. Variants and the author's style object override it. */
     style?: (props: z.output<Props>) => StyleObject;
 };
+
+export type Starter = { props?: Record<string, unknown>; children?: (Starter & { type: string })[] };
+
+/**
+ * Hints for the editor's generated props form, stored with `.meta({ widget })`. Unhinted fields get a
+ * control from their type.
+ */
+export type Widget = 'richtext' | 'media' | 'icon' | 'scheme' | 'gradient' | 'textarea';
 
 export function defineBlock<Props extends z.ZodType>(definition: BlockDefinition<Props>) {
     return definition;

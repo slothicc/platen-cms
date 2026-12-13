@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    dashboard, home, new_passwords, page_revisions, pages, password_reset_links, profile, profile_password, sessions,
-    users,
+    dashboard, home, new_passwords, page_revisions, page_working_copies, pages, password_reset_links, profile,
+    profile_password, sessions, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -30,6 +30,10 @@ pub fn routes(route: &mut Router) {
             route.get("/pages/create", pages::create);
             route.post("/pages", pages::store);
             route.get("/pages/{document}", pages::show);
+            route.put("/pages/{document}", pages::update);
+            route.get("/pages/{document}/edit", pages::edit);
+            route.put("/pages/{document}/working-copy", page_working_copies::update);
+            route.post("/pages/{document}/revisions", page_revisions::store);
             route
                 .get("/pages/{document}/revisions/{revision}", page_revisions::show)
                 .scope_bindings();

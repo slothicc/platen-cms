@@ -156,6 +156,53 @@
       "easing"
     ]
   },
+  "page": {
+    "templates": [
+      {
+        "name": "default",
+        "label": "Standard",
+        "description": "With the site header and footer."
+      },
+      {
+        "name": "landing",
+        "label": "Landing",
+        "description": "No header or footer, for campaigns and one-off pages."
+      }
+    ],
+    "meta": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "description": "Shown in search results and browser tabs. Leave empty to use the page title.",
+          "title": "Search title",
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "description": "A short summary for search results and link previews. Around 150 characters works best.",
+          "title": "Search description",
+          "widget": "textarea",
+          "type": "string",
+          "maxLength": 320
+        },
+        "image": {
+          "description": "The image shown when the page is shared, from the media library.",
+          "title": "Sharing image",
+          "widget": "media",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "noindex": {
+          "description": "Ask search engines not to list this page.",
+          "title": "Hide from search engines",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
   "blocks": [
     {
       "type": "section",
@@ -176,11 +223,14 @@
         "properties": {
           "scheme": {
             "description": "A colour scheme from the theme, such as \"dark\". When unset, the section uses the scheme around it.",
+            "title": "Colour scheme",
+            "widget": "scheme",
             "type": "string",
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
           },
           "background": {
             "description": "A gradient from the theme, painted behind the section.",
+            "widget": "gradient",
             "type": "string",
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
           }
@@ -609,7 +659,9 @@
               "type",
               "content"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "title": "Text",
+            "widget": "richtext"
           }
         },
         "required": [
@@ -815,6 +867,8 @@
           "media_id": {
             "default": null,
             "description": "An image or video from the media library.",
+            "title": "Image",
+            "widget": "media",
             "anyOf": [
               {
                 "type": "integer",
@@ -829,10 +883,13 @@
           "alt": {
             "default": "",
             "description": "Describes the image for people who cannot see it. Leave empty only for decoration.",
+            "title": "Alt text",
+            "widget": "textarea",
             "type": "string",
             "maxLength": 300
           },
           "caption": {
+            "widget": "textarea",
             "type": "string",
             "maxLength": 500
           },
@@ -910,10 +967,12 @@
           "href": {
             "type": "string",
             "maxLength": 2000,
-            "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)"
+            "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)",
+            "title": "Link"
           },
           "newTab": {
             "default": false,
+            "title": "Open in a new tab",
             "type": "boolean"
           }
         },
@@ -944,7 +1003,9 @@
           "name": {
             "type": "string",
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "description": "A Lucide icon name, such as \"arrow-right\" or \"sparkles\"."
+            "description": "A Lucide icon name, such as \"arrow-right\" or \"sparkles\".",
+            "title": "Icon",
+            "widget": "icon"
           },
           "label": {
             "description": "What the icon means, for screen readers. Leave empty when it is decorative.",
@@ -1012,7 +1073,8 @@
             "type": "string",
             "maxLength": 2000,
             "pattern": "^https:\\/\\/",
-            "description": "A YouTube or Vimeo video address. Anything else is shown as a link."
+            "description": "A YouTube or Vimeo video address. Anything else is shown as a link.",
+            "title": "Video address"
           },
           "title": {
             "default": "Embedded video",

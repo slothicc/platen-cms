@@ -3,13 +3,20 @@ import { z } from 'zod';
 import { defineBlock } from '../define.ts';
 
 export const props = z.strictObject({
-    media_id: z.int().positive().nullable().default(null).describe('An image or video from the media library.'),
+    media_id: z
+        .int()
+        .positive()
+        .nullable()
+        .default(null)
+        .describe('An image or video from the media library.')
+        .meta({ title: 'Image', widget: 'media' }),
     alt: z
         .string()
         .max(300)
         .default('')
-        .describe('Describes the image for people who cannot see it. Leave empty only for decoration.'),
-    caption: z.string().max(500).optional(),
+        .describe('Describes the image for people who cannot see it. Leave empty only for decoration.')
+        .meta({ title: 'Alt text', widget: 'textarea' }),
+    caption: z.string().max(500).optional().meta({ widget: 'textarea' }),
     fit: z.enum(['cover', 'contain']).default('cover'),
     focal: z
         .strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })

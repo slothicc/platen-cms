@@ -145,3 +145,34 @@
         }
     }
 }
+
+/* The page editor's rich text field. Preflight resets lists and paragraphs, so restore a readable flow. */
+.prose-editor {
+    & p + p,
+    & p + ul,
+    & p + ol,
+    & ul + p,
+    & ol + p {
+        margin-top: 0.5em;
+    }
+    & ul {
+        list-style: disc;
+        padding-left: 1.25rem;
+    }
+    & ol {
+        list-style: decimal;
+        padding-left: 1.25rem;
+    }
+    & a {
+        color: var(--primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    & code {
+        border-radius: 0.25rem;
+        background: var(--muted);
+        padding: 0.1em 0.3em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+    }
+}

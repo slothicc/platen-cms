@@ -6,12 +6,17 @@ import { writeFileSync } from 'node:fs';
 
 import { z } from 'zod';
 
+import { pageMeta, templates } from './page.ts';
 import { breakpoints, states, styleKeys, styleProperties, tokenGroups, unitlessProperties } from './define.ts';
 import { blockDefinitions } from './registry.ts';
 
 const manifest = {
     schemaVersion: 1,
     style: { keys: styleKeys, breakpoints, states, properties: styleProperties, unitlessProperties, tokenGroups },
+    page: {
+        templates: Object.entries(templates).map(([name, template]) => ({ name, ...template })),
+        meta: z.toJSONSchema(pageMeta, { io: 'input', target: 'draft-2020-12' }),
+    },
     blocks: blockDefinitions.map((block) => ({
         type: block.type,
         name: block.name,

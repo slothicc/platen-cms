@@ -26,9 +26,40 @@ pub fn registry() -> &'static Registry {
     &REGISTRY
 }
 
+/// The parts of a block document that only designers may change: the template, and each block's
+/// place, type, variant, style, effects and binding. Content-mode edits change props and meta only.
+pub fn layout(content: &serde_json::Value) -> serde_json::Value {
+    fn without_props(blocks: Option<&serde_json::Value>) -> serde_json::Value {
+        let blocks = blocks
+            .and_then(serde_json::Value::as_array)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+
+        blocks
+            .iter()
+            .map(|block| {
+                let mut block = block.clone();
+                if let Some(block) = block.as_object_mut() {
+                    block.remove("props");
+                    let children = without_props(block.get("children"));
+                    block.insert("children".into(), children);
+                }
+                block
+            })
+            .collect()
+    }
+
+    serde_json::json!({
+        "template": content.get("template"),
+        "blocks": without_props(content.get("blocks")),
+    })
+}
+
 pub struct Registry {
     blocks: HashMap<String, Block>,
     style: StyleRules,
+    templates: Vec<String>,
+    meta: jsonschema::Validator,
 }
 
 impl Registry {
@@ -54,6 +85,13 @@ impl Registry {
 
         Self {
             blocks,
+            templates: manifest
+                .page
+                .templates
+                .into_iter()
+                .map(|template| template.name)
+                .collect(),
+            meta: jsonschema::validator_for(&manifest.page.meta).expect("the page meta schema should be valid"),
             style: StyleRules {
                 keys: manifest.style.keys.into_iter().collect(),
                 properties: manifest.style.properties.into_iter().collect(),
@@ -110,7 +148,14 @@ struct StyleRules {
 #[derive(Deserialize)]
 struct Manifest {
     style: StyleManifest,
+    page: PageManifest,
     blocks: Vec<BlockManifest>,
+}
+
+#[derive(Deserialize)]
+struct PageManifest {
+    templates: Vec<Variant>,
+    meta: serde_json::Value,
 }
 
 #[derive(Deserialize)]

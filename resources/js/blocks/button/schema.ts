@@ -4,8 +4,8 @@ import { defineBlock, linkHref } from '../define.ts';
 
 export const props = z.strictObject({
     label: z.string().trim().min(1).max(80),
-    href: linkHref,
-    newTab: z.boolean().default(false),
+    href: linkHref.meta({ title: 'Link' }),
+    newTab: z.boolean().default(false).meta({ title: 'Open in a new tab' }),
 });
 
 export type ButtonProps = z.output<typeof props>;
@@ -18,6 +18,7 @@ export default defineBlock({
     description: 'A call to action that links somewhere. Use the link variant for a quieter, inline-looking link.',
     props,
     accepts: { effects: true },
+    starter: { props: { label: 'Learn more', href: '/' } },
     variants: {
         primary: {
             label: 'Primary',

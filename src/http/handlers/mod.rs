@@ -2,6 +2,7 @@ pub mod dashboard;
 pub mod home;
 pub mod new_passwords;
 pub mod page_revisions;
+pub mod page_working_copies;
 pub mod pages;
 pub mod password_reset_links;
 pub mod profile;

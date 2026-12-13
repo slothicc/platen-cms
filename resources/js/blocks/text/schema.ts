@@ -43,7 +43,7 @@ export const richText = z.strictObject({
 });
 
 export const props = z.strictObject({
-    content: richText,
+    content: richText.meta({ title: 'Text', widget: 'richtext' }),
 });
 
 export type TextProps = z.output<typeof props>;
@@ -59,5 +59,13 @@ export default defineBlock({
         'Paragraphs and lists of rich text with bold, italic, code and links, stored as a ProseMirror document ' +
         '({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Hello" }] }] }).',
     props,
+    starter: {
+        props: {
+            content: {
+                type: 'doc',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Start writing here.' }] }],
+            },
+        },
+    },
     style: () => ({ base: { maxWidth: '68ch' } }),
 });

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Bot, ChevronRight } from 'lucide-react';
+import { Bot, ChevronRight, PenLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { PageHeader } from '@/components/page-header';
@@ -7,6 +7,7 @@ import { PageStatus } from '@/components/page-status';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, formatDateTime } from '@/lib/utils';
@@ -16,9 +17,10 @@ type Props = {
     page: PageDocument;
     history: HistoryEntry[];
     workingCopy: { editor: string | null; updatedAt: string } | null;
+    can: { update: boolean };
 };
 
-export default function ShowPage({ page, history, workingCopy }: Props) {
+export default function ShowPage({ page, history, workingCopy, can }: Props) {
     return (
         <>
             <Head title={page.title} />
@@ -26,6 +28,16 @@ export default function ShowPage({ page, history, workingCopy }: Props) {
                 title={page.title}
                 description={<span className="font-mono">/{page.slug}</span>}
                 back={{ href: '/admin/pages', label: 'Pages' }}
+                actions={
+                    can.update && (
+                        <Button asChild>
+                            <Link href={`/admin/pages/${page.id}/edit`}>
+                                <PenLine />
+                                Edit page
+                            </Link>
+                        </Button>
+                    )
+                }
             />
 
             {workingCopy && (

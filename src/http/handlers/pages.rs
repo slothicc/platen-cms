@@ -1,11 +1,13 @@
 use laravel::inertia::{self, Page, props};
+use laravel::model::update;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde_json::json;
 
 use crate::actions::content::{self, NewDocument};
 use crate::http::toast;
-use crate::models::{Document, DocumentKind, DocumentPolicy, User, WorkingCopy};
+use crate::models::{Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy};
 
 #[laravel::input]
 pub struct NewPage {
@@ -29,6 +31,38 @@ impl ValidatesRequest for NewPage {
         Ok(rules.field(
             "slug",
             [Rule::unique(Document::slug).filter(Document::kind.eq(DocumentKind::Page))],
+        ))
+    }
+}
+
+#[laravel::input]
+pub struct PageSettings {
+    #[validate(required, max_length(255))]
+    title: String,
+    #[transform(lowercase)]
+    #[validate(
+        required,
+        max_length(255),
+        regex(r"\A[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*\z")
+    )]
+    slug: String,
+}
+
+impl ValidatesRequest for PageSettings {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        let page: Document = request.model("document").await?;
+
+        request.can(DocumentPolicy::update, &page).await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        let id: Uuid = request.route("document").and_then(|id| id.parse().ok()).or_abort(404)?;
+
+        Ok(rules.field(
+            "slug",
+            [Rule::unique(Document::slug)
+                .filter(Document::kind.eq(DocumentKind::Page))
+                .ignore(id)],
         ))
     }
 }
@@ -92,8 +126,55 @@ pub async fn show(Authenticated(user): Authenticated<User>, page: Document) -> l
         None => None,
     };
 
+    let can = json!({ "update": user.can(DocumentPolicy::update, &page).await? });
+
     Ok(inertia::render(
         "pages/Show",
-        props! { page, history, workingCopy => working_copy },
+        props! { page, history, workingCopy => working_copy, can },
     ))
+}
+
+/// The page editor. It opens on the unsaved working copy when there is one for the current draft.
+pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> laravel::Result<Page> {
+    user.authorize(DocumentPolicy::update, &page).await?;
+    laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+
+    let draft = Revision::find_or_fail(page.draft_revision_id.or_abort(404)?).await?;
+
+    let working_copy = match WorkingCopy::query()
+        .filter(WorkingCopy::document_id.eq(page.id) & WorkingCopy::base_revision_id.eq(draft.id))
+        .first()
+        .await?
+    {
+        Some(copy) => Some(json!({
+            "content": copy.content,
+            "updatedAt": copy.updated_at,
+            "editor": User::find(copy.user_id).await?.map(|editor| editor.name),
+            "mine": copy.user_id == user.id,
+        })),
+        None => None,
+    };
+
+    let draft = json!({ "id": draft.id, "number": draft.number, "content": draft.content });
+    let can = json!({ "design": user.can(DocumentPolicy::design, ()).await? });
+
+    Ok(inertia::render(
+        "pages/Edit",
+        props! { page, draft, workingCopy => working_copy, can },
+    ))
+}
+
+/// Saves the page's title and address. These belong to the page rather than to a version of its content.
+pub async fn update(mut page: Document, Valid(input): Valid<PageSettings>) -> laravel::Result<Redirect> {
+    laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+
+    update!(page {
+        title: input.title,
+        slug: Some(input.slug),
+    })
+    .await?;
+
+    toast::success("Page settings saved.")?;
+
+    Ok(redirect!(edit, &page))
 }

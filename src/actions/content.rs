@@ -15,6 +15,12 @@ use crate::models::{AuthorType, Document, DocumentKind, Revision, User, WorkingC
 #[status(409)]
 pub struct StaleRevision;
 
+/// Raised when someone working in content mode changes a page's layout or styling.
+#[derive(Debug, thiserror::Error, Status)]
+#[error("Your role can change text and images, but not the page's layout or styling.")]
+#[status(403)]
+pub struct LayoutLocked;
+
 pub fn blank_page() -> Value {
     json!({
         "schema_version": SCHEMA_VERSION,
@@ -123,6 +129,10 @@ pub async fn commit_revision(
 
         if head.content == content {
             return Ok(None);
+        }
+
+        if !author.can_design() && blocks::layout(&head.content) != blocks::layout(&content) {
+            return Err(LayoutLocked.into());
         }
 
         let revision = create!(Revision {

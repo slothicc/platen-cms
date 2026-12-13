@@ -386,11 +386,12 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Element primitives: heading, text (ProseMirror JSON rich text), media (placeholder until the Media module), button (primary/secondary/link variants), icon (Lucide), shape (preset SVGs), embed (YouTube/Vimeo via privacy-friendly players)
     * [x] Style object: breakpoints/states/reduced-motion keys, property allowlist, `token:group.name` refs → CSS variables, and raw values checked by the same strict scanner in Rust and TypeScript (no `;{}<>\!@`, comments, `url()`, or unbalanced brackets/quotes). TypeScript compiler merges intrinsic < variant < author styles into `[data-block]`-scoped CSS. Default tokens (fluid type scale, schemes) stand in until the Phase 4 theme document
     * [x] Isolated iframe preview with desktop/tablet/mobile widths on the version screen; invalid or unknown blocks render as labelled placeholders
-* **Module:** Page Editor
-    * [ ] Block tree editor (add/reorder/nest/remove, props forms generated from schemas, variants picker)
-    * [ ] Style panel per breakpoint/state (design mode) and content mode for Authors
-    * [ ] Live preview pane using the same block components and style compiler
-    * [ ] Page meta (title, slug, SEO fields, template)
+* **Module:** Page Editor ✅
+    * [x] Block tree editor (add/reorder/nest/remove, props forms generated from schemas, variants picker): full-screen editor at `/admin/pages/{id}/edit` with a drag-and-drop outline, a block picker that only offers blocks allowed at the insertion point, an inspector generated from each block's zod schema (`.meta({ widget })` hints for rich text, icons, schemes, gradients), TipTap rich text limited to the text block's schema, and undo/redo
+    * [x] Style panel per breakpoint/state (design mode) and content mode for Authors: Admins and Editors design; Authors may change props and page meta only, enforced on commit by comparing the layout (template, tree, types, variants, styles, effects) with the base revision (`LayoutLocked`, 403)
+    * [x] Live preview pane using the same block components and style compiler, with click-to-select and outlines
+    * [x] Page meta (title, slug, SEO fields, template): title and address save straight away (`PUT /admin/pages/{id}`); template and meta (`resources/js/blocks/page.ts`) live in the content, are exported in the manifest and validated in Rust
+    * [x] Autosave to the working copy about 1.5s after each change (`PUT .../working-copy`, 409 on a stale base); "Save version" commits with an optional message (`POST .../revisions`), and content errors come back keyed by path and are shown on the block they belong to. Content bodies are read raw, because the input middleware trims strings and would eat spaces in rich text
 * **Module:** Collections
     * [ ] `collections` schema definitions and field types
     * [ ] Record editor generated from the collection schema

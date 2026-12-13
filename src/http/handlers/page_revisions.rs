@@ -1,8 +1,78 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::InvalidInput;
+use serde::Deserialize;
+use serde_json::Value;
 
-use crate::actions::content;
+use crate::actions::content::{self, StaleRevision};
+use crate::blocks::InvalidContent;
+use crate::http::{handlers::pages, raw_json, toast};
 use crate::models::{AuthorType, Document, DocumentKind, DocumentPolicy, Revision, User};
+
+#[derive(Deserialize)]
+pub struct NewRevision {
+    base_revision_id: u64,
+    content: Value,
+    #[serde(default)]
+    message: Option<String>,
+}
+
+/// Saves the editor's content as the page's next version.
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    page: Document,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    user.authorize(DocumentPolicy::update, &page).await?;
+    laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+
+    let input: NewRevision = raw_json::parse(&request)?;
+    let message = input
+        .message
+        .map(|message| message.trim().to_owned())
+        .filter(|message| !message.is_empty());
+
+    if message.as_ref().is_some_and(|message| message.chars().count() > 255) {
+        let mut errors = InvalidInput::new();
+        errors.add("message", "The message must be at most 255 characters.");
+        return Err(errors.into());
+    }
+
+    match content::commit_revision(&page, &user, input.base_revision_id, input.content, message).await {
+        Ok(Some(revision)) => toast::success(format!("Saved version {}.", revision.number))?,
+        Ok(None) => toast::info("There were no changes to save.")?,
+        Err(error) if error.is::<StaleRevision>() || error.is::<InvalidContent>() => {
+            return Err(content_errors(error).into());
+        }
+        Err(error) => return Err(error),
+    }
+
+    Ok(redirect!(pages::edit, &page))
+}
+
+/// Shows content problems on the editor's form, keyed by their path (`content.blocks.0.props.level`).
+fn content_errors(error: laravel::Error) -> InvalidInput {
+    let mut errors = InvalidInput::new();
+
+    match error.downcast_ref::<InvalidContent>() {
+        Some(invalid) => {
+            for problem in &invalid.errors {
+                let path = problem.path.trim_start_matches('/').replace('/', ".");
+                let field = if path.is_empty() {
+                    "content".to_owned()
+                } else {
+                    format!("content.{path}")
+                };
+                errors.add(field, problem.message.clone());
+            }
+        }
+        None => {
+            errors.add("content", error.to_string());
+        }
+    }
+
+    errors
+}
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,

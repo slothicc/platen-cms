@@ -2,7 +2,7 @@ import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { prepareBlocks } from '@/blocks/document';
+import { blockSelector, prepareBlocks } from '@/blocks/document';
 import { BlockTree } from '@/blocks/render';
 import { baseCss, tokensCss } from '@/blocks/tokens';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -40,11 +40,29 @@ export function PreviewWidthPicker({
     );
 }
 
+type BlockPreviewProps = {
+    blocks: unknown;
+    width?: PreviewWidth;
+    /** In the editor: the highlighted block, and a callback for clicks on blocks. */
+    selectedId?: string | null;
+    onSelect?: (id: string | null) => void;
+};
+
+/** Outlines for the editor, in the admin's own primary colour, read when the frame loads. */
+function selectionCss(selectedId: string | null | undefined) {
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || 'blue';
+    const selected = selectedId
+        ? `${blockSelector(selectedId)}{outline:2px solid ${primary}!important;outline-offset:-2px}`
+        : '';
+
+    return `[data-block]{cursor:default}[data-block]:hover:not(:has([data-block]:hover)){outline:1px dashed ${primary};outline-offset:-1px}${selected}`;
+}
+
 /**
  * Renders blocks the way the published site will, inside an iframe so the admin's styles and the site's
  * styles never mix and breakpoints respond to the preview's width. Links don't navigate.
  */
-export function BlockPreview({ blocks, width = 'desktop' }: { blocks: unknown; width?: PreviewWidth }) {
+export function BlockPreview({ blocks, width = 'desktop', selectedId, onSelect }: BlockPreviewProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
@@ -58,18 +76,26 @@ export function BlockPreview({ blocks, width = 'desktop' }: { blocks: unknown; w
         const resize = new ResizeObserver(() => setHeight(body.ownerDocument.documentElement.scrollHeight));
         resize.observe(body);
 
-        const stopLinks = (event: MouseEvent) => {
-            if ((event.target as Element).closest('a')) {
+        const click = (event: MouseEvent) => {
+            const target = event.target as Element;
+            if (target.closest('a')) {
                 event.preventDefault();
             }
+            onSelect?.(target.closest('[data-block]')?.getAttribute('data-block') ?? null);
         };
-        body.addEventListener('click', stopLinks);
+        body.addEventListener('click', click);
 
         return () => {
             resize.disconnect();
-            body.removeEventListener('click', stopLinks);
+            body.removeEventListener('click', click);
         };
-    }, [body]);
+    }, [body, onSelect]);
+
+    useEffect(() => {
+        if (body && selectedId) {
+            body.querySelector(blockSelector(selectedId))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }, [body, selectedId]);
 
     return (
         <>
@@ -85,6 +111,7 @@ export function BlockPreview({ blocks, width = 'desktop' }: { blocks: unknown; w
                 createPortal(
                     <>
                         <style>{tokensCss() + baseCss + prepared.css}</style>
+                        {onSelect && <style>{selectionCss(selectedId)}</style>}
                         <BlockTree blocks={prepared.blocks} />
                     </>,
                     body,
