@@ -14,6 +14,8 @@ pub struct Collection {
     pub handle: String,
     pub name: String,
     pub singular_name: String,
+    /// A Lucide icon name for the admin's navigation.
+    pub icon: Option<String>,
     pub schema: Schema,
     #[default]
     pub schema_version: i32,

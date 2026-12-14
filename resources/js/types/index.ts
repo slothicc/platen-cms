@@ -26,9 +26,14 @@ export type SharedProps = {
             manageUsers: boolean;
             viewPages: boolean;
             createPages: boolean;
+            manageCollections: boolean;
         };
     };
+    /** Every collection, for the navigation. */
+    collections: NavCollection[];
 };
+
+export type NavCollection = { handle: string; name: string; icon: string | null };
 
 export type AuthorType = 'user' | 'agent';
 
@@ -71,4 +76,19 @@ export type PatchOperation = {
     path: string;
     from?: string;
     value?: unknown;
+};
+
+export type CollectionSummary = {
+    handle: string;
+    name: string;
+    singularName: string;
+    icon: string | null;
+    /** Where each record is published, such as `/team/{slug}`. */
+    routePattern: string | null;
+};
+
+export type RecordDocument = Omit<PageDocument, 'kind' | 'slug'> & {
+    kind: 'record';
+    collection_id: number;
+    slug: string;
 };

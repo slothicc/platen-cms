@@ -216,3 +216,18 @@ async fn slugs_are_unique_within_a_collection(_app: Application) -> laravel::Res
 
     Ok(())
 }
+
+#[test]
+fn dates_use_the_formats_browsers_send() {
+    let events = schema(json!([
+        { "handle": "day", "label": "Day", "type": "date" },
+        { "handle": "starts", "label": "Starts", "type": "date", "time": true },
+    ]));
+
+    let content = record(json!({ "day": "2026-12-14", "starts": "2026-12-14T09:30" }));
+    assert!(collections::validate(&events, &content).is_ok());
+    assert_eq!(
+        record_problems(&events, json!({ "day": "2026-12-14T09:30", "starts": "2026-12-14" })),
+        ["/fields/day", "/fields/starts"]
+    );
+}

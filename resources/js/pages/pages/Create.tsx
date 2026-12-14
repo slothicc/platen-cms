@@ -7,15 +7,7 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import AdminLayout from '@/layouts/admin-layout';
-
-function slugify(title: string) {
-    return title
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
+import { slugify } from '@/lib/utils';
 
 export default function CreatePage() {
     const [title, setTitle] = useState('');

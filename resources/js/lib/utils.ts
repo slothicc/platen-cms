@@ -30,3 +30,13 @@ const dateTimeFormat = new Intl.DateTimeFormat('en', {
 export function formatDateTime(value: string) {
     return `${dateTimeFormat.format(new Date(value))} UTC`;
 }
+
+/** An address segment from a title: "Über uns!" becomes `uber-uns`. */
+export function slugify(title: string) {
+    return title
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}

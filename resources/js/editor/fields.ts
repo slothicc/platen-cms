@@ -9,8 +9,27 @@ export type Field = {
     description?: string;
     required: boolean;
     nullable: boolean;
-    kind: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'object' | Widget | 'unsupported';
+    kind:
+        | 'text'
+        | 'textarea'
+        | 'number'
+        | 'boolean'
+        | 'select'
+        | 'multiselect'
+        | 'date'
+        | 'datetime'
+        | 'relation'
+        | 'repeater'
+        | 'json'
+        | 'object'
+        | Widget
+        | 'unsupported';
     options?: string[];
+    /** Labelled options, for choices whose values aren't fit to show. */
+    choices?: { value: string; label: string }[];
+    /** For relations: the collection the records come from, and whether several may be chosen. */
+    collection?: string;
+    multiple?: boolean;
     min?: number;
     max?: number;
     integer?: boolean;

@@ -1,9 +1,16 @@
+use std::sync::LazyLock;
+
 use laravel::str::Uuid;
 use laravel::time::civil;
+use regex::Regex;
 use serde_json::{Map, Value};
 
 use super::{Field, FieldKind, RECORD_SCHEMA_VERSION, Schema};
 use crate::blocks::{ContentError, InvalidContent, registry};
+
+static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A\d{4}-\d{2}-\d{2}\z").unwrap());
+static DATE_TIME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\z").unwrap());
 
 const ENVELOPE_KEYS: [&str; 2] = ["schema_version", "fields"];
 const MAX_TEXT: usize = 100_000;
@@ -130,9 +137,10 @@ impl Checker {
                 }
             }
             FieldKind::Date { time } => {
+                // The parsers accept a date where a date-time is expected and the reverse, so check the shape too...
                 let valid = value.as_str().is_some_and(|text| match time {
-                    true => text.parse::<civil::DateTime>().is_ok(),
-                    false => text.parse::<civil::Date>().is_ok(),
+                    true => DATE_TIME.is_match(text) && text.parse::<civil::DateTime>().is_ok(),
+                    false => DATE.is_match(text) && text.parse::<civil::Date>().is_ok(),
                 });
 
                 if !valid {

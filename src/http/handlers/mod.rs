@@ -1,3 +1,5 @@
+pub mod collection_records;
+pub mod collections;
 pub mod dashboard;
 pub mod home;
 pub mod new_passwords;

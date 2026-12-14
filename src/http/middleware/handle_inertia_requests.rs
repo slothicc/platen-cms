@@ -2,13 +2,25 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{DocumentPolicy, User, UserPolicy};
+use crate::models::{Collection, CollectionPolicy, DocumentPolicy, User, UserPolicy};
 
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
+
+        // Every collection gets its own section in the admin's navigation...
+        let collections = match user {
+            Some(_) => Collection::query()
+                .order_by(Collection::name)
+                .get()
+                .await?
+                .into_iter()
+                .map(|collection| json!({ "handle": collection.handle, "name": collection.name, "icon": collection.icon }))
+                .collect(),
+            None => Vec::new(),
+        };
 
         let auth = json!({
             "user": user.map(|user| json!({
@@ -21,6 +33,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "manageUsers": request.can(UserPolicy::view_any, ()).await?,
                 "viewPages": request.can(DocumentPolicy::view_any, ()).await?,
                 "createPages": request.can(DocumentPolicy::create, ()).await?,
+                "manageCollections": request.can(CollectionPolicy::manage, ()).await?,
             },
         });
 
@@ -28,6 +41,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => auth,
+            collections => collections,
         })
     }
 

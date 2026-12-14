@@ -1,8 +1,9 @@
+import { ArrowDown, ArrowUp, ImageOff, Plus, Trash2 } from 'lucide-react';
 import { DynamicIcon, type IconName, iconNames } from 'lucide-react/dynamic';
-import { ImageOff } from 'lucide-react';
 
 import { shapePaths } from '@/blocks/shape/paths';
 import { defaultTokens } from '@/blocks/tokens';
+import { Button } from '@/components/ui/button';
 import { Field as FormField } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -10,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
 import { type Field, humanize } from './fields';
+import { ChoiceToggles, JsonInput, RelationInput } from './form-controls';
 import { LinkField } from './link-picker';
 import type { RichTextDoc } from './rich-text';
 import { RichTextEditor } from './rich-text-editor';
@@ -90,6 +92,10 @@ function FieldControl({
         );
     }
 
+    if (field.kind === 'repeater') {
+        return <RepeaterControl field={field} value={value} errors={errors} scope={scope} onChange={onChange} />;
+    }
+
     if (field.kind === 'object') {
         const nested = (value ?? {}) as Values;
         const nestedErrors = Object.fromEntries(
@@ -159,14 +165,49 @@ function FieldControl({
                                 value={typeof value === 'string' ? value : ''}
                                 onChange={(event) => onChange(text(event.target.value))}
                             >
-                                {!field.required && <option value="">Default</option>}
-                                {optionsFor(field).map((option) => (
-                                    <option key={option} value={option}>
-                                        {option}
+                                {!field.required && <option value="">{field.choices ? 'None' : 'Default'}</option>}
+                                {(
+                                    field.choices ??
+                                    optionsFor(field).map((option) => ({ value: option, label: option }))
+                                ).map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
                                     </option>
                                 ))}
                             </Select>
                         );
+                    case 'multiselect':
+                        return (
+                            <ChoiceToggles
+                                control={control}
+                                choices={field.choices ?? []}
+                                value={value}
+                                onChange={onChange}
+                            />
+                        );
+                    case 'date':
+                    case 'datetime':
+                        return (
+                            <Input
+                                {...control}
+                                type={field.kind === 'date' ? 'date' : 'datetime-local'}
+                                value={typeof value === 'string' ? value : ''}
+                                onChange={(event) => onChange(event.target.value || empty)}
+                                className="sm:max-w-64"
+                            />
+                        );
+                    case 'relation':
+                        return (
+                            <RelationInput
+                                control={control}
+                                collection={field.collection ?? ''}
+                                multiple={field.multiple ?? false}
+                                value={value}
+                                onChange={onChange}
+                            />
+                        );
+                    case 'json':
+                        return <JsonInput control={control} value={value} onChange={onChange} />;
                     case 'icon':
                         return (
                             <VisualPicker
@@ -225,6 +266,98 @@ function FieldControl({
                 }
             }}
         </FormField>
+    );
+}
+
+/** A list of items that share fields, such as the links on a team member. */
+function RepeaterControl({
+    field,
+    value,
+    errors,
+    scope,
+    onChange,
+}: {
+    field: Field;
+    value: unknown;
+    errors: Record<string, string>;
+    scope: string;
+    onChange: (value: unknown) => void;
+}) {
+    const items = Array.isArray(value) ? (value as Values[]) : [];
+    const set = (next: Values[]) => onChange(next.length > 0 ? next : undefined);
+    const move = (index: number, by: number) => {
+        const next = [...items];
+        const [item] = next.splice(index, 1);
+        next.splice(index + by, 0, item ?? {});
+        set(next);
+    };
+    const full = field.max !== undefined && items.length >= field.max;
+    const itemErrors = (index: number) =>
+        Object.fromEntries(
+            Object.entries(errors)
+                .filter(([key]) => key.startsWith(`${field.name}.${index}.`))
+                .map(([key, message]) => [key.slice(`${field.name}.${index}.`.length), message]),
+        );
+
+    return (
+        <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-sm font-medium">{field.label}</legend>
+            {field.description && <p className="-mt-1 text-[13px] text-muted-foreground">{field.description}</p>}
+            {errors[field.name] && <p className="text-[13px] text-destructive">{errors[field.name]}</p>}
+            {items.map((item, index) => (
+                // Items have no identity beyond their position...
+                // eslint-disable-next-line react/no-array-index-key
+                <div key={index} className="rounded-lg border">
+                    <div className="flex items-center gap-1 border-b bg-muted/40 py-1 pr-1 pl-3">
+                        <span className="flex-1 text-[13px] font-medium text-muted-foreground">Item {index + 1}</span>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            aria-label={`Move item ${index + 1} up`}
+                            disabled={index === 0}
+                            onClick={() => move(index, -1)}
+                        >
+                            <ArrowUp />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            aria-label={`Move item ${index + 1} down`}
+                            disabled={index === items.length - 1}
+                            onClick={() => move(index, 1)}
+                        >
+                            <ArrowDown />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            aria-label={`Remove item ${index + 1}`}
+                            onClick={() => set(items.filter((_, i) => i !== index))}
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                    <div className="p-3">
+                        <PropsForm
+                            fields={field.fields ?? []}
+                            values={item}
+                            errors={itemErrors(index)}
+                            scope={`${scope}.${index}`}
+                            onChange={(next) => set(items.map((current, i) => (i === index ? next : current)))}
+                        />
+                    </div>
+                </div>
+            ))}
+            <div>
+                <Button variant="outline" size="sm" disabled={full} onClick={() => set([...items, {}])}>
+                    <Plus />
+                    Add item
+                </Button>
+            </div>
+        </fieldset>
     );
 }
 

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::actions::content::{self, StaleRevision};
 use crate::blocks::InvalidContent;
-use crate::http::{handlers::pages, raw_json, toast};
+use crate::http::{content_errors, handlers::pages, raw_json, toast};
 use crate::models::{AuthorType, Document, DocumentKind, DocumentPolicy, Revision, User};
 
 #[derive(Deserialize)]
@@ -52,26 +52,14 @@ pub async fn store(
 
 /// Shows content problems on the editor's form, keyed by their path (`content.blocks.0.props.level`).
 fn content_errors(error: laravel::Error) -> InvalidInput {
-    let mut errors = InvalidInput::new();
-
     match error.downcast_ref::<InvalidContent>() {
-        Some(invalid) => {
-            for problem in &invalid.errors {
-                let path = problem.path.trim_start_matches('/').replace('/', ".");
-                let field = if path.is_empty() {
-                    "content".to_owned()
-                } else {
-                    format!("content.{path}")
-                };
-                errors.add(field, problem.message.clone());
-            }
-        }
+        Some(invalid) => content_errors::keyed("content", invalid),
         None => {
+            let mut errors = InvalidInput::new();
             errors.add("content", error.to_string());
+            errors
         }
     }
-
-    errors
 }
 
 pub async fn show(

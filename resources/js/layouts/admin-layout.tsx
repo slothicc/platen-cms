@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { FileText, LayoutDashboard, type LucideIcon, Menu, Users, X } from 'lucide-react';
+import { FileText, LayoutDashboard, Library, type LucideIcon, Menu, Users, X } from 'lucide-react';
+import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -7,12 +8,14 @@ import { AppLogo } from '@/components/app-logo';
 import { Toaster } from '@/components/ui/toaster';
 import { UserMenu } from '@/components/user-menu';
 import { cn } from '@/lib/utils';
-import type { SharedProps } from '@/types';
+import type { NavCollection, SharedProps } from '@/types';
 
 type NavItem = {
     label: string;
     href: string;
     icon: LucideIcon;
+    /** A Lucide icon chosen at runtime, such as a collection's. */
+    iconName?: string | null;
     visible?: (auth: SharedProps['auth']) => boolean;
 };
 
@@ -21,19 +24,39 @@ type NavSection = {
     items: NavItem[];
 };
 
-const navigation: NavSection[] = [
-    {
-        items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
-    },
-    {
-        label: 'Content',
-        items: [{ label: 'Pages', href: '/admin/pages', icon: FileText, visible: (auth) => auth.can.viewPages }],
-    },
-    {
-        label: 'Administration',
-        items: [{ label: 'Users', href: '/admin/users', icon: Users, visible: (auth) => auth.can.manageUsers }],
-    },
-];
+/** The admin's sections. Each collection also gets an entry under Content. */
+function navigation(collections: NavCollection[]): NavSection[] {
+    return [
+        {
+            items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
+        },
+        {
+            label: 'Content',
+            items: [
+                { label: 'Pages', href: '/admin/pages', icon: FileText, visible: (auth) => auth.can.viewPages },
+                ...collections.map<NavItem>((collection) => ({
+                    label: collection.name,
+                    href: `/admin/collections/${collection.handle}/records`,
+                    icon: Library,
+                    iconName: collection.icon,
+                    visible: (auth) => auth.can.viewPages,
+                })),
+            ],
+        },
+        {
+            label: 'Administration',
+            items: [
+                {
+                    label: 'Collections',
+                    href: '/admin/collections',
+                    icon: Library,
+                    visible: (auth) => auth.can.manageCollections,
+                },
+                { label: 'Users', href: '/admin/users', icon: Users, visible: (auth) => auth.can.manageUsers },
+            ],
+        },
+    ];
+}
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -79,7 +102,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 function Sidebar() {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, collections } = usePage<SharedProps>().props;
+    const { url } = usePage();
+    const sections = navigation(collections).map((section) => ({
+        ...section,
+        items: section.items.filter((item) => item.visible?.(auth) ?? true),
+    }));
+    const path = url.split('?')[0] ?? '';
+    // The most specific matching entry is the current one: a collection's records, not Collections itself...
+    const active = sections
+        .flatMap((section) => section.items.map((item) => item.href))
+        .filter((href) => (href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`)))
+        .sort((a, b) => b.length - a.length)[0];
 
     return (
         <div className="flex h-full flex-col">
@@ -93,9 +127,7 @@ function Sidebar() {
             </div>
 
             <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-                {navigation.map((section, index) => {
-                    const items = section.items.filter((item) => item.visible?.(auth) ?? true);
-
+                {sections.map(({ items, ...section }, index) => {
                     if (items.length === 0) {
                         return null;
                     }
@@ -108,7 +140,7 @@ function Sidebar() {
                             <ul className="space-y-0.5">
                                 {items.map((item) => (
                                     <li key={item.href}>
-                                        <NavLink item={item} />
+                                        <NavLink item={item} active={item.href === active} />
                                     </li>
                                 ))}
                             </ul>
@@ -126,10 +158,7 @@ function Sidebar() {
     );
 }
 
-function NavLink({ item }: { item: NavItem }) {
-    const { url } = usePage();
-    const path = url.split('?')[0];
-    const active = item.href === '/admin' ? path === '/admin' : path.startsWith(item.href);
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     const Icon = item.icon;
 
     return (
@@ -144,8 +173,16 @@ function NavLink({ item }: { item: NavItem }) {
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
         >
-            <Icon className="size-4.5" />
-            {item.label}
+            {item.iconName ? (
+                <DynamicIcon
+                    name={item.iconName as IconName}
+                    className="size-4.5"
+                    fallback={() => <Icon className="size-4.5" />}
+                />
+            ) : (
+                <Icon className="size-4.5" />
+            )}
+            <span className="truncate">{item.label}</span>
         </Link>
     );
 }

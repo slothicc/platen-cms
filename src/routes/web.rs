@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    dashboard, home, new_passwords, page_revisions, page_working_copies, pages, password_reset_links, profile,
-    profile_password, sessions, users,
+    collection_records, collections, dashboard, home, new_passwords, page_revisions, page_working_copies, pages,
+    password_reset_links, profile, profile_password, sessions, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -38,6 +38,20 @@ pub fn routes(route: &mut Router) {
                 .get("/pages/{document}/revisions/{revision}", page_revisions::show)
                 .scope_bindings();
 
+            resource!(collections).except([Action::Show]);
+            route.scope_bindings().group(|route| {
+                route.get("/collections/{collection}/records", collection_records::index);
+                route.get("/collections/{collection}/records/create", collection_records::create);
+                route.post("/collections/{collection}/records", collection_records::store);
+                route.get(
+                    "/collections/{collection}/records/{document}/edit",
+                    collection_records::edit,
+                );
+                route.put(
+                    "/collections/{collection}/records/{document}",
+                    collection_records::update,
+                );
+            });
             resource!(users).except([Action::Show]);
             route.get("/profile", profile::edit);
             route.put("/profile", profile::update);

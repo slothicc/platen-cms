@@ -40,10 +40,13 @@ pub struct NewDocument {
 
 /// Creates a document together with its first revision, so every document always has a draft.
 pub async fn create_document(author: &User, new: NewDocument) -> laravel::Result<Document> {
+    validate(new.kind, None, &new.content).await?;
+
     insert(author, new, None).await
 }
 
-/// Creates a record in `collection`, with empty fields to fill in.
+/// Creates a record in `collection`, with empty fields to fill in. Required fields are enforced from the
+/// first save, so a record can be started before its details are known.
 pub async fn create_record(
     author: &User,
     collection: &Collection,
@@ -61,8 +64,6 @@ pub async fn create_record(
 }
 
 async fn insert(author: &User, new: NewDocument, collection: Option<&Collection>) -> laravel::Result<Document> {
-    validate(new.kind, collection.map(|collection| collection.id), &new.content).await?;
-
     db::transaction(async |_| {
         let mut document = create!(Document {
             kind: new.kind,
