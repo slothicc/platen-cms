@@ -155,12 +155,22 @@ pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> l
         None => None,
     };
 
+    // What links on the page can point to.
+    let pages: Vec<_> = Document::query()
+        .filter(Document::kind.eq(DocumentKind::Page))
+        .order_by(Document::title)
+        .get()
+        .await?
+        .into_iter()
+        .map(|page| json!({ "id": page.id, "title": page.title, "slug": page.slug }))
+        .collect();
+
     let draft = json!({ "id": draft.id, "number": draft.number, "content": draft.content });
     let can = json!({ "design": user.can(DocumentPolicy::design, ()).await? });
 
     Ok(inertia::render(
         "pages/Edit",
-        props! { page, draft, workingCopy => working_copy, can },
+        props! { page, draft, workingCopy => working_copy, pages, can },
     ))
 }
 

@@ -7,6 +7,8 @@ export type BlockNode = {
     type: string;
     props?: unknown;
     variant?: string;
+    /** Rendered as the block's HTML `id`, so links can jump to it. */
+    anchor?: string;
     style?: StyleObject;
     children?: BlockNode[];
     effects?: string[];
@@ -15,6 +17,7 @@ export type BlockNode = {
 export type PreparedBlock = {
     id: string;
     type: string;
+    anchor?: string;
     definition: BlockDefinition | null;
     props: unknown;
     /** Why the block can't be rendered, for blocks that fail their schema or have an unknown type. */
@@ -52,7 +55,15 @@ export function prepareBlocks(blocks: unknown, sizes: Breakpoints = defaultBreak
 
             if (!definition) {
                 const problem = `Unknown block type “${node.type}”`;
-                return { id: node.id, type: node.type, definition, props: null, problem, children };
+                return {
+                    id: node.id,
+                    type: node.type,
+                    anchor: node.anchor,
+                    definition,
+                    props: null,
+                    problem,
+                    children,
+                };
             }
 
             const parsed = definition.props.safeParse(node.props ?? {});
@@ -60,7 +71,15 @@ export function prepareBlocks(blocks: unknown, sizes: Breakpoints = defaultBreak
             if (!parsed.success) {
                 const issue = parsed.error.issues[0];
                 const problem = `${definition.name}: ${issue.path.join('.') || 'props'} ${issue.message.toLowerCase()}`;
-                return { id: node.id, type: node.type, definition, props: null, problem, children };
+                return {
+                    id: node.id,
+                    type: node.type,
+                    anchor: node.anchor,
+                    definition,
+                    props: null,
+                    problem,
+                    children,
+                };
             }
 
             const variants = Object.entries(definition.variants ?? {});
@@ -68,7 +87,15 @@ export function prepareBlocks(blocks: unknown, sizes: Breakpoints = defaultBreak
             const style = mergeStyles(definition.style?.(parsed.data), variant?.style, node.style);
             css.push(compileStyle(blockSelector(node.id), style, sizes));
 
-            return { id: node.id, type: node.type, definition, props: parsed.data, problem: null, children };
+            return {
+                id: node.id,
+                type: node.type,
+                anchor: node.anchor,
+                definition,
+                props: parsed.data,
+                problem: null,
+                children,
+            };
         });
 
     const prepared = prepare(blocks);

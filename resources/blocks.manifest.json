@@ -968,7 +968,8 @@
             "type": "string",
             "maxLength": 2000,
             "pattern": "^(https?:\\/\\/|mailto:|tel:|\\/|#)",
-            "title": "Link"
+            "title": "Link",
+            "widget": "link"
           },
           "newTab": {
             "default": false,
@@ -1038,6 +1039,7 @@
         "properties": {
           "shape": {
             "default": "blob",
+            "widget": "shape",
             "type": "string",
             "enum": [
               "circle",

@@ -56,7 +56,7 @@ function toField(name: string, schema: JsonSchema, required: boolean): Field {
     const widget = schema.widget ?? value.widget;
 
     if (widget) {
-        return { ...base, kind: widget, maxLength: value.maxLength };
+        return { ...base, kind: widget, options: value.enum?.map(String), maxLength: value.maxLength };
     }
 
     if (value.enum) {

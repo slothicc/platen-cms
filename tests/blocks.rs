@@ -118,6 +118,26 @@ fn variants_must_exist() {
 }
 
 #[test]
+fn anchors_are_link_friendly_and_unique() {
+    assert_eq!(
+        paths(page(json!([
+            { "id": "a", "type": "divider", "anchor": "pricing" },
+            { "id": "b", "type": "divider", "anchor": "pricing" },
+            { "id": "c", "type": "divider", "anchor": "Our Team" },
+            { "id": "d", "type": "divider", "anchor": "2024" },
+            { "id": "e", "type": "divider", "anchor": 7 },
+            { "id": "f", "type": "section", "anchor": "team-2024", "children": [] },
+        ]))),
+        [
+            "/blocks/1/anchor",
+            "/blocks/2/anchor",
+            "/blocks/3/anchor",
+            "/blocks/4/anchor"
+        ]
+    );
+}
+
+#[test]
 fn style_objects_use_known_keys_properties_and_tokens() {
     let style = |style: Value| page(json!([{ "id": "s", "type": "spacer", "style": style }]));
 

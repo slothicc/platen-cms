@@ -4,7 +4,7 @@ import { defineBlock, linkHref } from '../define.ts';
 
 export const props = z.strictObject({
     label: z.string().trim().min(1).max(80),
-    href: linkHref.meta({ title: 'Link' }),
+    href: linkHref.meta({ title: 'Link', widget: 'link' }),
     newTab: z.boolean().default(false).meta({ title: 'Open in a new tab' }),
 });
 

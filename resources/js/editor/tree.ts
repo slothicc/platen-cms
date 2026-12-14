@@ -132,12 +132,16 @@ export function moveBlock(blocks: BlockNode[], id: string, parentId: string | nu
     return insertBlock(removeBlock(blocks, id), parentId, target, block);
 }
 
+/** A copy of a block with new IDs throughout. Anchors stay with the original, as they must be unique. */
 function withFreshIds(block: BlockNode): BlockNode {
-    return {
+    const copy: BlockNode = {
         ...structuredClone(block),
         id: newBlockId(block.type),
         ...(block.children ? { children: block.children.map(withFreshIds) } : {}),
     };
+    delete copy.anchor;
+
+    return copy;
 }
 
 export function duplicateBlock(blocks: BlockNode[], id: string): { blocks: BlockNode[]; id: string | null } {
@@ -220,7 +224,7 @@ export function withoutEmptyStyles(blocks: BlockNode[]): BlockNode[] {
 }
 
 /** Sets an optional field on a block, or removes it when `value` is `undefined`. */
-export function withField<Key extends 'variant' | 'style'>(
+export function withField<Key extends 'variant' | 'anchor' | 'style'>(
     block: BlockNode,
     key: Key,
     value: BlockNode[Key],

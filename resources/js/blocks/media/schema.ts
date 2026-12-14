@@ -35,6 +35,7 @@ export default defineBlock({
         'An image or video from the media library. Set aspectRatio in its style to crop it to a shape; the focal ' +
         'point keeps the important part in view.',
     props,
+    styles: ['typography', 'spacing', 'size', 'border', 'effects'],
     accepts: { effects: true },
     style: () => ({ base: { margin: '0', overflow: 'hidden', borderRadius: 'token:radius.md' } }),
 });

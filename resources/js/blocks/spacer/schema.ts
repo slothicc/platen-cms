@@ -15,5 +15,6 @@ export default defineBlock({
     version: 1,
     description: 'Empty vertical space from the spacing scale. Prefer a stack gap when spacing items evenly.',
     props,
+    styles: ['size'],
     style: ({ size }) => ({ base: { height: spacingValue(size) } }),
 });

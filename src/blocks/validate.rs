@@ -11,11 +11,12 @@ use super::{Children, Registry, SCHEMA_VERSION, registry, style};
 
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[a-z0-9]+(-[a-z0-9]+)*\z").unwrap());
 static BLOCK_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[A-Za-z0-9_-]{1,64}\z").unwrap());
+static ANCHOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[a-z][a-z0-9]*(-[a-z0-9]+)*\z").unwrap());
 
 const MAX_DEPTH: usize = 24;
 const ENVELOPE_KEYS: [&str; 4] = ["schema_version", "template", "meta", "blocks"];
-const BLOCK_KEYS: [&str; 8] = [
-    "id", "type", "props", "variant", "style", "children", "binding", "effects",
+const BLOCK_KEYS: [&str; 9] = [
+    "id", "type", "props", "variant", "anchor", "style", "children", "binding", "effects",
 ];
 
 /// One problem with a document's content, located by a JSON Pointer such as `/blocks/0/props/level`.
@@ -56,12 +57,13 @@ impl Errors {
 }
 
 /// Checks a block document (a page, pattern or region) against the block registry: its envelope, every
-/// block's type, props, variant and style, which blocks may nest, and that block IDs are unique.
+/// block's type, props, variant and style, which blocks may nest, and that block IDs and anchors are unique.
 pub fn validate(content: &Value) -> Result<(), InvalidContent> {
     let mut errors = Errors::default();
     Validator {
         registry: registry(),
         ids: HashSet::new(),
+        anchors: HashSet::new(),
         errors: &mut errors,
     }
     .document(content);
@@ -75,6 +77,7 @@ pub fn validate(content: &Value) -> Result<(), InvalidContent> {
 struct Validator<'a> {
     registry: &'a Registry,
     ids: HashSet<String>,
+    anchors: HashSet<String>,
     errors: &'a mut Errors,
 }
 
@@ -188,6 +191,23 @@ impl Validator<'_> {
                     format!("must be one of: {}", definition.variants.join(", ")),
                 ),
             }
+        }
+
+        match block.get("anchor").map(|anchor| anchor.as_str()) {
+            Some(Some(anchor)) if anchor.len() > 64 || !ANCHOR.is_match(anchor) => {
+                self.errors.add(
+                    &format!("{path}/anchor"),
+                    "must be up to 64 lowercase letters, numbers and single dashes, starting with a letter",
+                );
+            }
+            Some(Some(anchor)) if !self.anchors.insert(anchor.to_owned()) => {
+                self.errors.add(
+                    &format!("{path}/anchor"),
+                    format!("`{anchor}` is the anchor of another block"),
+                );
+            }
+            Some(None) => self.errors.add(&format!("{path}/anchor"), "must be text"),
+            _ => {}
         }
 
         if let Some(style) = block.get("style") {

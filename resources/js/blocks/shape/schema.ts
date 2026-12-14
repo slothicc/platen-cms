@@ -5,7 +5,7 @@ import { defineBlock } from '../define.ts';
 export const shapes = ['circle', 'square', 'pill', 'blob', 'wave', 'arch'] as const;
 
 export const props = z.strictObject({
-    shape: z.enum(shapes).default('blob'),
+    shape: z.enum(shapes).default('blob').meta({ widget: 'shape' }),
 });
 
 export type ShapeProps = z.output<typeof props>;
@@ -19,6 +19,7 @@ export default defineBlock({
         'A decorative vector shape filled with the text colour (set color, often a colour token). Combine with a ' +
         'layer to sit shapes behind or around content; a wave makes a soft edge between sections.',
     props,
+    styles: ['colour', 'spacing', 'size', 'effects'],
     accepts: { effects: true },
     style: ({ shape }) => ({
         base: {

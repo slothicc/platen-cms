@@ -1,16 +1,19 @@
 import { CircleAlert, Paintbrush, SlidersHorizontal, Type } from 'lucide-react';
 import { useState } from 'react';
 
-import type { BlockDefinition, StyleObject } from '@/blocks/define';
+import { anchorPattern, type BlockDefinition, type StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
 import { mergeStyles } from '@/blocks/style';
 import { Alert } from '@/components/ui/alert';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { blockIcon } from './block-meta';
 import { blockFields, fieldProblems, humanize } from './fields';
+import { useLinkTargets } from './link-picker';
 import { PropsForm } from './props-form';
 import type { Device } from './responsive';
 import { StylePanel } from './style-panel';
@@ -22,12 +25,23 @@ type InspectorProps = {
     errors: { field: string; message: string }[];
     onProps: (props: Record<string, unknown>, key: string) => void;
     onVariant: (variant: string | undefined) => void;
+    onAnchor: (anchor: string | undefined, key: string) => void;
     onStyle: (style: StyleObject | undefined, key: string) => void;
     device: Device;
     onDevice: (device: Device) => void;
 };
 
-export function Inspector({ block, design, errors, onProps, onVariant, onStyle, device, onDevice }: InspectorProps) {
+export function Inspector({
+    block,
+    design,
+    errors,
+    onProps,
+    onVariant,
+    onAnchor,
+    onStyle,
+    device,
+    onDevice,
+}: InspectorProps) {
     const definition = findDefinition(block.type);
     const Icon = blockIcon(block.type);
     const [state, setState] = useState<'normal' | 'hover'>('normal');
@@ -45,9 +59,12 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle, 
     const props = (block.props ?? {}) as Record<string, unknown>;
     const fieldErrors = { ...fieldProblems(definition.props, props) };
     const otherErrors: string[] = [];
+    let anchorError: string | undefined;
     for (const { field, message } of errors) {
         if (field.startsWith('props.')) {
             fieldErrors[field.slice('props.'.length)] = message;
+        } else if (field === 'anchor') {
+            anchorError = message;
         } else {
             otherErrors.push(field ? `${humanize(field.split('.')[0] ?? field)}: ${message}` : message);
         }
@@ -122,6 +139,7 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle, 
                     <TabsContent value="content">{content}</TabsContent>
                     <TabsContent value="style">
                         <StyleTab
+                            groups={definition.styles}
                             style={block.style}
                             defaults={defaults}
                             device={device}
@@ -133,7 +151,8 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle, 
                         />
                     </TabsContent>
                     <TabsContent value="advanced" className="grid gap-3 p-4">
-                        <div>
+                        <AnchorField block={block} serverError={anchorError} onChange={onAnchor} />
+                        <div className="mt-2 border-t pt-4">
                             <h3 className="text-[13px] font-semibold">Custom CSS properties</h3>
                             <p className="text-[13px] text-muted-foreground">
                                 Any allowed CSS property, per screen size or state. Use this for what the Style tab
@@ -147,6 +166,57 @@ export function Inspector({ block, design, errors, onProps, onVariant, onStyle, 
                 content
             )}
         </div>
+    );
+}
+
+/** Gives the block an HTML `id`, so links can jump straight to it. */
+function AnchorField({
+    block,
+    serverError,
+    onChange,
+}: {
+    block: BlockNode;
+    serverError?: string;
+    onChange: (anchor: string | undefined, key: string) => void;
+}) {
+    const { anchors } = useLinkTargets();
+    const anchor = block.anchor ?? '';
+    const taken = anchors.some((other) => other.anchor === anchor && other.blockId !== block.id);
+    const error =
+        anchor === ''
+            ? undefined
+            : !anchorPattern.test(anchor) || anchor.length > 64
+              ? 'Use lowercase letters, numbers and dashes, starting with a letter.'
+              : taken
+                ? 'Another block on this page already uses this anchor.'
+                : serverError;
+
+    return (
+        <Field
+            label="Anchor"
+            error={error}
+            hint={anchor ? `Links to #${anchor} jump to this block.` : 'Name this block so links can jump to it.'}
+        >
+            {(control) => (
+                <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-[13px] text-muted-foreground">
+                        #
+                    </span>
+                    <Input
+                        {...control}
+                        value={anchor}
+                        maxLength={64}
+                        placeholder="pricing"
+                        spellCheck={false}
+                        onChange={(event) => {
+                            const next = event.target.value.toLowerCase().replace(/[\s_]+/g, '-');
+                            onChange(next === '' ? undefined : next, `${block.id}.anchor`);
+                        }}
+                        className="pl-6 font-mono text-[13px]"
+                    />
+                </div>
+            )}
+        </Field>
     );
 }
 

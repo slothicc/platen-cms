@@ -1,6 +1,7 @@
 import { DynamicIcon, type IconName, iconNames } from 'lucide-react/dynamic';
 import { ImageOff } from 'lucide-react';
 
+import { shapePaths } from '@/blocks/shape/paths';
 import { defaultTokens } from '@/blocks/tokens';
 import { Field as FormField } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -8,9 +9,11 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
-import type { Field } from './fields';
+import { type Field, humanize } from './fields';
+import { LinkField } from './link-picker';
 import type { RichTextDoc } from './rich-text';
 import { RichTextEditor } from './rich-text-editor';
+import { VisualPicker } from './visual-picker';
 
 type Values = Record<string, unknown>;
 
@@ -166,7 +169,38 @@ function FieldControl({
                         );
                     case 'icon':
                         return (
-                            <IconInput control={control} value={value} onChange={(input) => onChange(text(input))} />
+                            <VisualPicker
+                                control={control}
+                                value={typeof value === 'string' ? value : ''}
+                                options={iconNames}
+                                featured={popularIcons}
+                                label={optionLabel}
+                                preview={iconPreview}
+                                onChange={onChange}
+                                columns={8}
+                                searchLabel="Search icons"
+                            />
+                        );
+                    case 'shape':
+                        return (
+                            <VisualPicker
+                                control={control}
+                                value={typeof value === 'string' ? value : ''}
+                                options={field.options ?? []}
+                                label={optionLabel}
+                                preview={shapePreview}
+                                onChange={onChange}
+                                columns={4}
+                                searchLabel="Search shapes"
+                            />
+                        );
+                    case 'link':
+                        return (
+                            <LinkField
+                                control={control}
+                                value={typeof value === 'string' ? value : ''}
+                                onChange={onChange}
+                            />
                         );
                     case 'media':
                         return (
@@ -205,39 +239,82 @@ function optionsFor(field: Field) {
     }
 }
 
-const iconList = new Set<string>(iconNames);
+const popularIcons = [
+    'star',
+    'heart',
+    'check',
+    'x',
+    'plus',
+    'minus',
+    'arrow-right',
+    'arrow-left',
+    'arrow-up-right',
+    'chevron-right',
+    'sparkles',
+    'zap',
+    'rocket',
+    'shield-check',
+    'lock',
+    'mail',
+    'phone',
+    'map-pin',
+    'calendar',
+    'clock',
+    'search',
+    'user',
+    'users',
+    'globe',
+    'house',
+    'settings',
+    'bell',
+    'message-circle',
+    'thumbs-up',
+    'award',
+    'trophy',
+    'gift',
+    'shopping-cart',
+    'credit-card',
+    'truck',
+    'package',
+    'leaf',
+    'sun',
+    'moon',
+    'cloud',
+    'camera',
+    'image',
+    'play',
+    'music',
+    'book-open',
+    'file-text',
+    'download',
+    'link',
+    'quote',
+    'lightbulb',
+    'target',
+    'trending-up',
+    'chart-column',
+    'code',
+    'smile',
+    'coffee',
+].filter((name) => (iconNames as readonly string[]).includes(name));
 
-function IconInput({
-    control,
-    value,
-    onChange,
-}: {
-    control: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string };
-    value: unknown;
-    onChange: (value: string) => void;
-}) {
-    const name = typeof value === 'string' ? value : '';
+const optionLabel = (name: string) => humanize(name.replace(/-/g, '_'));
 
-    return (
-        <div className="flex items-center gap-2">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50">
-                {iconList.has(name) ? (
-                    <DynamicIcon name={name as IconName} className="size-4" />
-                ) : (
-                    <span className="size-4" />
-                )}
-            </span>
-            <Input
-                {...control}
-                list={`${control.id}-icons`}
-                value={name}
-                onChange={(event) => onChange(event.target.value)}
-            />
-            <datalist id={`${control.id}-icons`}>
-                {iconNames.map((icon) => (
-                    <option key={icon} value={icon} />
-                ))}
-            </datalist>
-        </div>
-    );
+function iconPreview(name: string) {
+    return <DynamicIcon name={name as IconName} className="size-4" fallback={() => <span className="size-4" />} />;
+}
+
+function shapePreview(shape: string) {
+    const path = shapePaths[shape as keyof typeof shapePaths];
+
+    return path ? (
+        <svg
+            viewBox={path.viewBox}
+            preserveAspectRatio="xMidYMid meet"
+            fill="currentColor"
+            className="h-8 max-h-full w-full"
+        >
+            <path d={path.d} />
+        </svg>
+    ) : null;
 }

@@ -22,6 +22,7 @@ export default defineBlock({
     version: 1,
     description: 'A line icon from the Lucide set. It takes the text colour; size it with width and height.',
     props,
+    styles: ['colour', 'spacing', 'size', 'border', 'effects'],
     accepts: { effects: true },
     starter: { props: { name: 'star' } },
     style: () => ({ base: { display: 'inline-block', width: '1.5em', height: '1.5em', flexShrink: 0 } }),

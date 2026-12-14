@@ -13,6 +13,7 @@ export default defineBlock({
     version: 1,
     description: 'A thin horizontal rule that separates content.',
     props,
+    styles: ['spacing', 'size', 'border', 'effects'],
     style: () => ({
         base: {
             width: '100%',

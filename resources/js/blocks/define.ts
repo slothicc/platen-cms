@@ -162,6 +162,9 @@ export function spacingValue(size: z.output<typeof spacing>) {
     return size === 'none' ? '0' : `token:spacing.${size}`;
 }
 
+/** A block's anchor, rendered as its HTML `id` so links can jump to it with `#name`. */
+export const anchorPattern = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
 export const linkHref = z
     .string()
     .max(2000)
@@ -191,6 +194,8 @@ export type BlockDefinition<Props extends z.ZodType = z.ZodType> = {
     inline?: { prop: string; rich?: boolean };
     /** What the editor inserts when someone adds this block. */
     starter?: Starter;
+    /** The Style tab sections that suit this block. Defaults to all of them. */
+    styles?: StyleGroup[];
     /** The block's own styling, derived from its props. Variants and the author's style object override it. */
     style?: (props: z.output<Props>) => StyleObject;
 };
@@ -201,7 +206,12 @@ export type Starter = { props?: Record<string, unknown>; children?: (Starter & {
  * Hints for the editor's generated props form, stored with `.meta({ widget })`. Unhinted fields get a
  * control from their type.
  */
-export type Widget = 'richtext' | 'media' | 'icon' | 'scheme' | 'gradient' | 'textarea';
+export type Widget = 'richtext' | 'media' | 'icon' | 'shape' | 'link' | 'scheme' | 'gradient' | 'textarea';
+
+/** Sections of the editor's Style tab. Every property stays editable under Advanced. */
+export const styleGroups = ['typography', 'colour', 'spacing', 'size', 'border', 'effects'] as const;
+
+export type StyleGroup = (typeof styleGroups)[number];
 
 export function defineBlock<Props extends z.ZodType>(definition: BlockDefinition<Props>) {
     return definition;
@@ -210,6 +220,6 @@ export function defineBlock<Props extends z.ZodType>(definition: BlockDefinition
 export type BlockComponentProps<Props> = {
     props: Props;
     /** Spread onto the block's root element: it carries the hooks its compiled styles target. */
-    attributes: { 'data-block': string; className: string };
+    attributes: { 'data-block': string; className: string; id?: string };
     children?: ReactNode;
 };

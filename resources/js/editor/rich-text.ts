@@ -1,12 +1,13 @@
 import type { JSONContent } from '@tiptap/react';
 
+import { safeHref } from './links.ts';
+
 /** ProseMirror JSON in the shape the text block stores. */
 export type RichTextDoc = { type: 'doc'; content: StoredNode[] };
 type StoredNode = { type: string; text?: string; marks?: StoredMark[]; content?: StoredNode[] };
 type StoredMark = { type: 'bold' | 'italic' | 'code' } | { type: 'link'; attrs: { href: string; newTab?: boolean } };
 
 const blockNodes = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem']);
-const safeHref = /^(https?:\/\/|mailto:|tel:|\/|#)/;
 
 function storedMark(mark: NonNullable<JSONContent['marks']>[number]): StoredMark | null {
     switch (mark.type) {

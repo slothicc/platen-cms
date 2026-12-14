@@ -4,9 +4,9 @@ import { Bold, Code, Italic, Link2, List, ListOrdered, type LucideIcon, Unlink }
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+import { LinkSearch } from './link-picker';
 import { fromEditor, type RichTextDoc, toEditor } from './rich-text';
 
 type RichTextEditorProps = {
@@ -76,6 +76,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
             orderedList: editor.isActive('orderedList'),
             link: editor.isActive('link'),
             href: (editor.getAttributes('link').href as string | undefined) ?? '',
+            newTab: editor.getAttributes('link').target === '_blank',
         }),
     });
     const [linking, setLinking] = useState(false);
@@ -127,6 +128,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
             {linking && (
                 <LinkForm
                     initial={state.href}
+                    initialNewTab={state.newTab}
                     onCancel={() => setLinking(false)}
                     onApply={(href, newTab) => {
                         editor
@@ -143,57 +145,32 @@ export function Toolbar({ editor }: { editor: Editor }) {
     );
 }
 
-const safeHref = /^(https?:\/\/|mailto:|tel:|\/|#)/;
-
 function LinkForm({
     initial,
+    initialNewTab,
     onApply,
     onCancel,
 }: {
     initial: string;
+    initialNewTab: boolean;
     onApply: (href: string, newTab: boolean) => void;
     onCancel: () => void;
 }) {
-    const [href, setHref] = useState(initial);
-    const [newTab, setNewTab] = useState(false);
-    const valid = safeHref.test(href.trim());
+    const [newTab, setNewTab] = useState(initialNewTab);
 
     return (
-        <form
-            className="grid gap-2 border-t px-2 py-2"
-            onSubmit={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                if (valid) {
-                    onApply(href.trim(), newTab);
-                }
-            }}
-        >
-            <Input
-                autoFocus
-                value={href}
-                onChange={(event) => setHref(event.target.value)}
-                onKeyDown={(event) => event.key === 'Escape' && onCancel()}
-                placeholder="https://… or /about"
-                aria-label="Link address"
-                aria-invalid={href !== '' && !valid}
-                className="h-8"
-            />
-            <div className="flex items-center justify-between gap-2">
+        <div className="border-t">
+            <LinkSearch value={initial} onPick={(href) => onApply(href, newTab)} onEscape={onCancel} />
+            <div className="flex items-center justify-between gap-2 border-t px-2 py-1.5">
                 <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
                     <input type="checkbox" checked={newTab} onChange={(event) => setNewTab(event.target.checked)} />
                     Open in a new tab
                 </label>
-                <div className="flex gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={onCancel}>
-                        Cancel
-                    </Button>
-                    <Button size="sm" type="submit" disabled={!valid}>
-                        Apply
-                    </Button>
-                </div>
+                <Button size="sm" variant="ghost" onClick={onCancel}>
+                    Cancel
+                </Button>
             </div>
-        </form>
+        </div>
     );
 }
 

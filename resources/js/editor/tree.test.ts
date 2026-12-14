@@ -70,6 +70,18 @@ test('duplicating copies the subtree with fresh ids right after the original', (
     expect(section?.children?.[1]?.children?.[0]?.id).not.toBe('h');
 });
 
+test('duplicates leave anchors with the original, as they must be unique', () => {
+    const anchored: BlockNode[] = [
+        { id: 'a', type: 'section', anchor: 'pricing', children: [{ id: 'b', type: 'container', anchor: 'plans' }] },
+    ];
+    const { blocks, id } = duplicateBlock(anchored, 'a');
+    const copy = findBlock(blocks, id ?? '');
+
+    expect(copy?.anchor).toBeUndefined();
+    expect(copy?.children?.[0]?.anchor).toBeUndefined();
+    expect(findBlock(blocks, 'a')?.anchor).toBe('pricing');
+});
+
 test('removing takes the whole subtree', () => {
     expect(ids(removeBlock(tree, 'c'))).toEqual([['s', []], 'b']);
 });

@@ -68,6 +68,36 @@ async fn the_editor_opens_on_the_draft(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
+async fn the_editor_offers_every_page_to_link_to(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().role(Role::Editor).create().await?;
+    let about = new_page(&editor, "about").await?;
+    let contact = content::create_document(
+        &editor,
+        NewDocument {
+            kind: DocumentKind::Page,
+            title: "Contact".into(),
+            slug: Some("contact".into()),
+            content: content::blank_page(),
+        },
+    )
+    .await?;
+
+    app.get(format!("/admin/pages/{}/edit", contact.id))
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals(
+            "pages",
+            json!([
+                { "id": about.id, "title": "About", "slug": "about" },
+                { "id": contact.id, "title": "Contact", "slug": "contact" },
+            ]),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn autosaving_keeps_content_exactly_as_sent(app: Application) -> laravel::Result<()> {
     let editor = User::factory().role(Role::Editor).create().await?;
     let page = new_page(&editor, "about").await?;

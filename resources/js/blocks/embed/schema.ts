@@ -21,6 +21,7 @@ export default defineBlock({
     version: 1,
     description: 'A video from YouTube or Vimeo, in a 16:9 frame by default (change aspectRatio in its style).',
     props,
+    styles: ['spacing', 'size', 'border', 'effects'],
     starter: { props: { url: 'https://www.youtube.com/watch?v=' } },
     style: () => ({
         base: { width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: 'token:radius.md' },

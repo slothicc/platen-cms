@@ -11,7 +11,7 @@ import {
     Tablet,
 } from 'lucide-react';
 
-import type { StyleProperty } from '@/blocks/define';
+import { type StyleGroup, styleGroups, type StyleProperty } from '@/blocks/define';
 import { defaultTokens } from '@/blocks/tokens';
 import { Accordion, AccordionItem } from '@/components/ui/accordion';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -61,25 +61,18 @@ const tokenOptions = (group: string, names: string[]) =>
     names.map((name) => ({ value: `token:${group}.${name}`, label: name.charAt(0).toUpperCase() + name.slice(1) }));
 
 /** Which style properties each group edits, to mark groups that have values. */
-const groups: Record<string, StyleProperty[]> = {
-    typography: [
-        'fontFamily',
-        'fontSize',
-        'fontWeight',
-        'lineHeight',
-        'letterSpacing',
-        'textAlign',
-        'textTransform',
-        'color',
-    ],
-    background: ['backgroundColor', 'backgroundImage'],
+const groupProperties: Record<StyleGroup, StyleProperty[]> = {
+    typography: ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'textTransform'],
+    colour: ['color', 'backgroundColor', 'backgroundImage'],
     spacing: ['padding', 'margin'],
-    size: ['width', 'maxWidth', 'minHeight'],
+    size: ['width', 'maxWidth', 'height', 'minHeight'],
     border: ['borderStyle', 'borderWidth', 'borderColor', 'borderRadius', 'boxShadow'],
     effects: ['opacity'],
 };
 
 type StyleTabProps = Omit<StyleTarget, 'state'> & {
+    /** The sections that suit the block; see `styles` in its definition. */
+    groups?: readonly StyleGroup[];
     state: StyleTarget['state'];
     onState: (state: StyleTarget['state']) => void;
     onDevice: (device: Device) => void;
@@ -89,9 +82,12 @@ type StyleTabProps = Omit<StyleTarget, 'state'> & {
  * Visual controls for the common style properties, grouped like a page builder. Values apply to the device
  * being previewed, and to the hover state when it is chosen. Everything else is under Advanced.
  */
-export function StyleTab({ onState, onDevice, ...target }: StyleTabProps) {
+export function StyleTab({ groups = styleGroups, onState, onDevice, ...target }: StyleTabProps) {
     const b = (property: StyleProperty) => bind(target, property);
-    const hasValues = (properties: StyleProperty[]) => properties.some((property) => b(property).value !== undefined);
+    const shown = styleGroups.filter((group) => groups.includes(group));
+    const marker = (group: StyleGroup) => (
+        <Marker show={groupProperties[group].some((property) => b(property).value !== undefined)} />
+    );
 
     return (
         <div>
@@ -128,131 +124,133 @@ export function StyleTab({ onState, onDevice, ...target }: StyleTabProps) {
                 </p>
             </div>
 
-            <Accordion type="multiple" defaultValue={['typography']}>
-                <AccordionItem
-                    value="typography"
-                    title="Typography"
-                    aside={<Marker show={hasValues(groups.typography ?? [])} />}
-                >
-                    <SelectControl
-                        label="Font"
-                        binding={b('fontFamily')}
-                        options={tokenOptions('font', Object.keys(defaultTokens.fonts))}
-                    />
-                    <LengthControl label="Size" property="fontSize" binding={b('fontSize')} options={fontSize} />
-                    <SelectControl label="Weight" binding={b('fontWeight')} options={weights} numeric />
-                    <LengthControl
-                        label="Line height"
-                        property="lineHeight"
-                        binding={b('lineHeight')}
-                        options={lineHeight}
-                    />
-                    <LengthControl
-                        label="Letter spacing"
-                        property="letterSpacing"
-                        binding={b('letterSpacing')}
-                        options={letterSpacing}
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                        <Choice
-                            label="Align"
-                            binding={b('textAlign')}
+            <Accordion type="multiple" defaultValue={shown.slice(0, 1)}>
+                {shown.includes('typography') && (
+                    <AccordionItem value="typography" title="Typography" aside={marker('typography')}>
+                        <SelectControl
+                            label="Font"
+                            binding={b('fontFamily')}
+                            options={tokenOptions('font', Object.keys(defaultTokens.fonts))}
+                        />
+                        <LengthControl label="Size" property="fontSize" binding={b('fontSize')} options={fontSize} />
+                        <SelectControl label="Weight" binding={b('fontWeight')} options={weights} numeric />
+                        <LengthControl
+                            label="Line height"
+                            property="lineHeight"
+                            binding={b('lineHeight')}
+                            options={lineHeight}
+                        />
+                        <LengthControl
+                            label="Letter spacing"
+                            property="letterSpacing"
+                            binding={b('letterSpacing')}
+                            options={letterSpacing}
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                            <Choice
+                                label="Align"
+                                binding={b('textAlign')}
+                                options={[
+                                    { value: 'left', label: 'Left', icon: AlignLeft },
+                                    { value: 'center', label: 'Centre', icon: AlignCenter },
+                                    { value: 'right', label: 'Right', icon: AlignRight },
+                                    { value: 'justify', label: 'Justify', icon: AlignJustify },
+                                ]}
+                            />
+                            <Choice
+                                label="Case"
+                                binding={b('textTransform')}
+                                options={[
+                                    { value: 'capitalize', label: 'Capitalise', icon: CaseSensitive },
+                                    { value: 'uppercase', label: 'Uppercase', icon: CaseUpper },
+                                    { value: 'lowercase', label: 'Lowercase', icon: CaseLower },
+                                ]}
+                            />
+                        </div>
+                    </AccordionItem>
+                )}
+
+                {shown.includes('colour') && (
+                    <AccordionItem value="colour" title="Colour" aside={marker('colour')}>
+                        <ColorControl label="Colour" binding={b('color')} />
+                        <ColorControl label="Background" binding={b('backgroundColor')} />
+                        <SelectControl
+                            label="Background gradient"
+                            binding={b('backgroundImage')}
+                            options={tokenOptions('gradient', Object.keys(defaultTokens.gradient))}
+                        />
+                    </AccordionItem>
+                )}
+
+                {shown.includes('spacing') && (
+                    <AccordionItem value="spacing" title="Spacing" aside={marker('spacing')}>
+                        <BoxControl
+                            label="Padding"
+                            property="padding"
+                            binding={b('padding')}
+                            units={['px', 'rem', 'em', '%']}
+                            tokenGroup="spacing"
+                        />
+                        <BoxControl
+                            label="Margin"
+                            property="margin"
+                            binding={b('margin')}
+                            units={['px', 'rem', 'em', '%']}
+                            tokenGroup="spacing"
+                        />
+                    </AccordionItem>
+                )}
+
+                {shown.includes('size') && (
+                    <AccordionItem value="size" title="Size" aside={marker('size')}>
+                        <LengthControl label="Width" property="width" binding={b('width')} options={widths} />
+                        <LengthControl label="Max width" property="maxWidth" binding={b('maxWidth')} options={widths} />
+                        <LengthControl label="Height" property="height" binding={b('height')} options={heights} />
+                        <LengthControl
+                            label="Min height"
+                            property="minHeight"
+                            binding={b('minHeight')}
+                            options={heights}
+                        />
+                    </AccordionItem>
+                )}
+
+                {shown.includes('border') && (
+                    <AccordionItem value="border" title="Border" aside={marker('border')}>
+                        <SelectControl
+                            label="Style"
+                            binding={b('borderStyle')}
+                            options={['none', 'solid', 'dashed', 'dotted', 'double'].map((value) => ({
+                                value,
+                                label: value.charAt(0).toUpperCase() + value.slice(1),
+                            }))}
+                        />
+                        <BoxControl label="Width" property="borderWidth" binding={b('borderWidth')} units={['px']} />
+                        <ColorControl label="Colour" binding={b('borderColor')} />
+                        <BoxControl
+                            label="Radius"
+                            property="borderRadius"
+                            binding={b('borderRadius')}
+                            sides={['TL', 'TR', 'BR', 'BL']}
+                            units={['px', 'rem', '%']}
+                            tokenGroup="radius"
+                        />
+                        <SelectControl
+                            label="Shadow"
+                            binding={b('boxShadow')}
                             options={[
-                                { value: 'left', label: 'Left', icon: AlignLeft },
-                                { value: 'center', label: 'Centre', icon: AlignCenter },
-                                { value: 'right', label: 'Right', icon: AlignRight },
-                                { value: 'justify', label: 'Justify', icon: AlignJustify },
+                                { value: 'none', label: 'None' },
+                                ...tokenOptions('shadow', Object.keys(defaultTokens.shadow)),
                             ]}
                         />
-                        <Choice
-                            label="Case"
-                            binding={b('textTransform')}
-                            options={[
-                                { value: 'capitalize', label: 'Capitalise', icon: CaseSensitive },
-                                { value: 'uppercase', label: 'Uppercase', icon: CaseUpper },
-                                { value: 'lowercase', label: 'Lowercase', icon: CaseLower },
-                            ]}
-                        />
-                    </div>
-                    <ColorControl label="Colour" binding={b('color')} />
-                </AccordionItem>
+                    </AccordionItem>
+                )}
 
-                <AccordionItem
-                    value="background"
-                    title="Background"
-                    aside={<Marker show={hasValues(groups.background ?? [])} />}
-                >
-                    <ColorControl label="Colour" binding={b('backgroundColor')} />
-                    <SelectControl
-                        label="Gradient"
-                        binding={b('backgroundImage')}
-                        options={tokenOptions('gradient', Object.keys(defaultTokens.gradient))}
-                    />
-                </AccordionItem>
-
-                <AccordionItem
-                    value="spacing"
-                    title="Spacing"
-                    aside={<Marker show={hasValues(groups.spacing ?? [])} />}
-                >
-                    <BoxControl
-                        label="Padding"
-                        property="padding"
-                        binding={b('padding')}
-                        units={['px', 'rem', 'em', '%']}
-                        tokenGroup="spacing"
-                    />
-                    <BoxControl
-                        label="Margin"
-                        property="margin"
-                        binding={b('margin')}
-                        units={['px', 'rem', 'em', '%']}
-                        tokenGroup="spacing"
-                    />
-                </AccordionItem>
-
-                <AccordionItem value="size" title="Size" aside={<Marker show={hasValues(groups.size ?? [])} />}>
-                    <LengthControl label="Width" property="width" binding={b('width')} options={widths} />
-                    <LengthControl label="Max width" property="maxWidth" binding={b('maxWidth')} options={widths} />
-                    <LengthControl label="Min height" property="minHeight" binding={b('minHeight')} options={heights} />
-                </AccordionItem>
-
-                <AccordionItem value="border" title="Border" aside={<Marker show={hasValues(groups.border ?? [])} />}>
-                    <SelectControl
-                        label="Style"
-                        binding={b('borderStyle')}
-                        options={['none', 'solid', 'dashed', 'dotted', 'double'].map((value) => ({
-                            value,
-                            label: value.charAt(0).toUpperCase() + value.slice(1),
-                        }))}
-                    />
-                    <BoxControl label="Width" property="borderWidth" binding={b('borderWidth')} units={['px']} />
-                    <ColorControl label="Colour" binding={b('borderColor')} />
-                    <BoxControl
-                        label="Radius"
-                        property="borderRadius"
-                        binding={b('borderRadius')}
-                        sides={['TL', 'TR', 'BR', 'BL']}
-                        units={['px', 'rem', '%']}
-                        tokenGroup="radius"
-                    />
-                    <SelectControl
-                        label="Shadow"
-                        binding={b('boxShadow')}
-                        options={[
-                            { value: 'none', label: 'None' },
-                            ...tokenOptions('shadow', Object.keys(defaultTokens.shadow)),
-                        ]}
-                    />
-                </AccordionItem>
-
-                <AccordionItem
-                    value="effects"
-                    title="Effects"
-                    aside={<Marker show={hasValues(groups.effects ?? [])} />}
-                >
-                    <LengthControl label="Opacity" property="opacity" binding={b('opacity')} options={opacity} />
-                </AccordionItem>
+                {shown.includes('effects') && (
+                    <AccordionItem value="effects" title="Effects" aside={marker('effects')}>
+                        <LengthControl label="Opacity" property="opacity" binding={b('opacity')} options={opacity} />
+                    </AccordionItem>
+                )}
             </Accordion>
         </div>
     );
