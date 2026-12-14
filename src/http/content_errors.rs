@@ -21,6 +21,10 @@ pub fn keyed(field: &str, invalid: &InvalidContent) -> InvalidInput {
 
 /// Validators word problems as fragments ("must be a number"); forms show them as sentences.
 fn sentence(message: &str) -> String {
+    let message = match message.starts_with("is ") {
+        true => format!("this field {message}"),
+        false => message.to_owned(),
+    };
     let mut chars = message.chars();
     let mut sentence: String = match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),

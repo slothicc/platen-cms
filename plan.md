@@ -395,9 +395,9 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Page-builder interactions: resizable side panels; a Blocks tab of draggable tiles beside the Outline; drag blocks onto the canvas, with a drop line, or move them by the toolbar's grip; a toolbar on the selected block (move, select parent, add, duplicate, remove); inline editing of headings, button labels and rich text on the canvas; a visual Style tab (typography, background, spacing, size, border, effects) with theme swatches, sliders with units and linked side boxes. Style values follow the previewed device desktop-first (tablet and mobile inherit and may override), translated to the mobile-first style object; raw properties live under Advanced
     * [x] Richer fields: searchable visual pickers for icons and shapes; a link picker that searches the site's pages and the page's anchors and accepts typed addresses (also used for rich-text links); block `anchor`s rendered as the block's `id` and validated unique in Rust; blocks declare which Style tab sections suit them (`styles` in `defineBlock`)
 * **Module:** Collections
-    * [ ] `collections` schema definitions and field types
-    * [ ] Record editor generated from the collection schema
-    * [ ] Built-in Posts, Categories, Tags collections
+    * [x] `collections` schema definitions and field types (schema builder at `/admin/collections`; records validated in Rust, relations checked against their collection)
+    * [x] Record editor generated from the collection schema
+    * [x] Built-in Posts, Categories, Tags collections (`core`, so they can't be deleted)
     * [ ] `repeat` block + prop-level `$bind` references, resolved in preview
 * **Module:** Media
     * [ ] Upload to `public` disk, media table, library UI, picker for media fields

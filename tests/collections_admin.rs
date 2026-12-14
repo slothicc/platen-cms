@@ -32,9 +32,11 @@ async fn admins_define_collections(app: Application) -> laravel::Result<()> {
     assert_eq!(team.schema.fields.len(), 2);
     assert_eq!(team.route_pattern.as_deref(), Some("/team/{slug}"));
 
-    app.get("/admin").acting_as(&admin).await.assert_inertia().equals(
+    app.get("/admin").acting_as(&admin).await.assert_inertia().satisfies(
         "collections",
-        json!([{ "handle": "team", "name": "Team members", "icon": "users" }]),
+        |collections: Vec<serde_json::Value>| {
+            collections.contains(&json!({ "handle": "team", "name": "Team members", "icon": "users" }))
+        },
     );
 
     Ok(())
@@ -58,7 +60,11 @@ async fn schema_problems_come_back_on_the_field_they_concern(app: Application) -
         .await
         .assert_invalid(&["schema.fields.0.collection", "schema.fields.1.handle"]);
 
-    assert_eq!(Collection::query().count().await?, 0);
+    assert!(
+        Collection::first_where(Collection::handle.eq("events"))
+            .await?
+            .is_none()
+    );
 
     Ok(())
 }
@@ -102,6 +108,18 @@ async fn collections_with_records_cannot_be_removed(app: Application) -> laravel
         .assert_redirect_to("/admin/collections");
 
     assert!(Collection::find(empty.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn built_in_collections_cannot_be_removed(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.delete("/admin/collections/tags")
+        .acting_as(&admin)
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

@@ -1,7 +1,7 @@
 use app::actions::content;
 use app::blocks::InvalidContent;
 use app::collections::{self, Schema};
-use app::models::{Collection, DocumentKind, Revision, User};
+use app::models::{Collection, CollectionSource, DocumentKind, Revision, User};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -230,4 +230,22 @@ fn dates_use_the_formats_browsers_send() {
         record_problems(&events, json!({ "day": "2026-12-14T09:30", "starts": "2026-12-14" })),
         ["/fields/day", "/fields/starts"]
     );
+}
+
+#[laravel::test]
+async fn every_site_starts_with_posts_categories_and_tags(_app: Application) -> laravel::Result<()> {
+    let handles: Vec<String> = Collection::query()
+        .order_by(Collection::handle)
+        .get()
+        .await?
+        .into_iter()
+        .map(|collection| collection.handle)
+        .collect();
+    assert_eq!(handles, ["categories", "posts", "tags"]);
+
+    let posts = Collection::first_where(Collection::handle.eq("posts")).await?.unwrap();
+    assert_eq!(posts.source, CollectionSource::Core);
+    assert!(posts.schema.check(&handles).is_ok());
+
+    Ok(())
 }
