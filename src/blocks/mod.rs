@@ -60,6 +60,8 @@ pub struct Registry {
     style: StyleRules,
     templates: Vec<String>,
     meta: jsonschema::Validator,
+    rich_text: jsonschema::Validator,
+    link: jsonschema::Validator,
 }
 
 impl Registry {
@@ -92,6 +94,9 @@ impl Registry {
                 .map(|template| template.name)
                 .collect(),
             meta: jsonschema::validator_for(&manifest.page.meta).expect("the page meta schema should be valid"),
+            rich_text: jsonschema::validator_for(&manifest.fields.rich_text)
+                .expect("the rich text schema should be valid"),
+            link: jsonschema::validator_for(&manifest.fields.link).expect("the link schema should be valid"),
             style: StyleRules {
                 keys: manifest.style.keys.into_iter().collect(),
                 properties: manifest.style.properties.into_iter().collect(),
@@ -107,6 +112,16 @@ impl Registry {
 
     pub fn types(&self) -> impl Iterator<Item = &str> {
         self.blocks.keys().map(String::as_str)
+    }
+
+    /// Rich text as the text block stores it: a ProseMirror document.
+    pub fn rich_text(&self) -> &jsonschema::Validator {
+        &self.rich_text
+    }
+
+    /// A link the site accepts: https://, http://, mailto:, tel:, / or #.
+    pub fn link(&self) -> &jsonschema::Validator {
+        &self.link
     }
 }
 
@@ -148,8 +163,16 @@ struct StyleRules {
 #[derive(Deserialize)]
 struct Manifest {
     style: StyleManifest,
+    fields: FieldsManifest,
     page: PageManifest,
     blocks: Vec<BlockManifest>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FieldsManifest {
+    rich_text: serde_json::Value,
+    link: serde_json::Value,
 }
 
 #[derive(Deserialize)]

@@ -1,6 +1,7 @@
 pub mod actions;
 mod app;
 pub mod blocks;
+pub mod collections;
 pub mod config;
 mod console;
 pub mod events;

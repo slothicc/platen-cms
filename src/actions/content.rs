@@ -6,8 +6,9 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::blocks::{self, SCHEMA_VERSION};
-use crate::models::{AuthorType, Document, DocumentKind, Revision, User, WorkingCopy};
+use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
+use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
+use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
 
 /// Raised when someone saved the document after the caller started from an older revision.
 #[derive(Debug, thiserror::Error, Status)]
@@ -39,11 +40,33 @@ pub struct NewDocument {
 
 /// Creates a document together with its first revision, so every document always has a draft.
 pub async fn create_document(author: &User, new: NewDocument) -> laravel::Result<Document> {
-    validate(new.kind, &new.content)?;
+    insert(author, new, None).await
+}
+
+/// Creates a record in `collection`, with empty fields to fill in.
+pub async fn create_record(
+    author: &User,
+    collection: &Collection,
+    title: String,
+    slug: String,
+) -> laravel::Result<Document> {
+    let new = NewDocument {
+        kind: DocumentKind::Record,
+        title,
+        slug: Some(slug),
+        content: collections::Schema::blank_record(),
+    };
+
+    insert(author, new, Some(collection)).await
+}
+
+async fn insert(author: &User, new: NewDocument, collection: Option<&Collection>) -> laravel::Result<Document> {
+    validate(new.kind, collection.map(|collection| collection.id), &new.content).await?;
 
     db::transaction(async |_| {
         let mut document = create!(Document {
             kind: new.kind,
+            collection_id: collection.map(|collection| collection.id),
             title: new.title,
             slug: new.slug,
             created_by: author.id,
@@ -55,7 +78,7 @@ pub async fn create_document(author: &User, new: NewDocument) -> laravel::Result
             document_id: document.id,
             number: 1,
             content: new.content,
-            schema_version: SCHEMA_VERSION,
+            schema_version: schema_version(new.kind),
             author_type: AuthorType::User,
             author_id: author.id,
             message: "Created",
@@ -106,7 +129,7 @@ pub async fn commit_revision(
     content: Value,
     message: Option<String>,
 ) -> laravel::Result<Option<Revision>> {
-    validate(document.kind, &content)?;
+    validate(document.kind, document.collection_id, &content).await?;
 
     db::transaction(async |_| {
         let mut current = Document::query()
@@ -139,7 +162,7 @@ pub async fn commit_revision(
             document_id: current.id,
             number: head.number + 1,
             content,
-            schema_version: SCHEMA_VERSION,
+            schema_version: schema_version(current.kind),
             author_type: AuthorType::User,
             author_id: author.id,
             message,
@@ -158,10 +181,56 @@ pub async fn commit_revision(
 }
 
 /// Every revision must be valid for its kind. Unsaved working copies may be mid-edit, so they aren't checked.
-fn validate(kind: DocumentKind, content: &Value) -> Result<(), blocks::InvalidContent> {
-    match kind.has_blocks() {
-        true => blocks::validate(content),
-        false => Ok(()),
+async fn validate(kind: DocumentKind, collection_id: Option<u64>, content: &Value) -> laravel::Result<()> {
+    if kind.has_blocks() {
+        blocks::validate(content)?;
+    } else if kind == DocumentKind::Record {
+        let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
+        let references = collections::validate(&collection.schema, content)?;
+        check_references(references).await?;
+    }
+
+    Ok(())
+}
+
+/// Relation fields must point at records that exist, in the collection the field names.
+async fn check_references(references: Vec<RecordReference>) -> laravel::Result<()> {
+    let mut errors = Vec::new();
+
+    for reference in references {
+        let collection = Collection::first_where(Collection::handle.eq(&reference.collection)).await?;
+        let found = match collection {
+            Some(collection) => {
+                Document::query()
+                    .filter(
+                        Document::id.eq(reference.id)
+                            & Document::kind.eq(DocumentKind::Record)
+                            & Document::collection_id.eq(collection.id),
+                    )
+                    .exists()
+                    .await?
+            }
+            None => false,
+        };
+
+        if !found {
+            errors.push(ContentError {
+                path: reference.path,
+                message: format!("must be a record in the {} collection", reference.collection),
+            });
+        }
+    }
+
+    match errors.is_empty() {
+        true => Ok(()),
+        false => Err(InvalidContent { errors }.into()),
+    }
+}
+
+fn schema_version(kind: DocumentKind) -> i32 {
+    match kind {
+        DocumentKind::Record => RECORD_SCHEMA_VERSION,
+        _ => SCHEMA_VERSION,
     }
 }
 

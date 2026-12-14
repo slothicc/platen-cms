@@ -7,12 +7,26 @@ import { writeFileSync } from 'node:fs';
 import { z } from 'zod';
 
 import { pageMeta, templates } from './page.ts';
-import { breakpoints, states, styleKeys, styleProperties, tokenGroups, unitlessProperties } from './define.ts';
+import {
+    breakpoints,
+    linkHref,
+    states,
+    styleKeys,
+    styleProperties,
+    tokenGroups,
+    unitlessProperties,
+} from './define.ts';
 import { blockDefinitions } from './registry.ts';
+import { richText } from './text/schema.ts';
 
 const manifest = {
     schemaVersion: 1,
     style: { keys: styleKeys, breakpoints, states, properties: styleProperties, unitlessProperties, tokenGroups },
+    /** Value formats shared with collection fields. */
+    fields: {
+        richText: z.toJSONSchema(richText, { io: 'input', target: 'draft-2020-12' }),
+        link: z.toJSONSchema(linkHref, { io: 'input', target: 'draft-2020-12' }),
+    },
     page: {
         templates: Object.entries(templates).map(([name, template]) => ({ name, ...template })),
         meta: z.toJSONSchema(pageMeta, { io: 'input', target: 'draft-2020-12' }),

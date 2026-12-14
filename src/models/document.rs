@@ -1,17 +1,18 @@
 use laravel::auth::policy;
-use laravel::model::{HasMany, HasOne, model};
+use laravel::model::{BelongsTo, HasMany, HasOne, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Revision, Role, User, WorkingCopy};
+use crate::models::{Collection, Revision, Role, User, WorkingCopy};
 
 /// Anything editable in Platen. Content lives in revisions; the document holds identity and pointers.
 #[model]
 pub struct Document {
     pub id: Uuid,
     pub kind: DocumentKind,
+    pub collection_id: Option<u64>,
     pub slug: Option<String>,
     pub title: String,
     pub draft_revision_id: Option<u64>,
@@ -20,6 +21,8 @@ pub struct Document {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
+    #[belongs_to]
+    pub collection: BelongsTo<Option<Collection>>,
     #[has_many]
     pub revisions: HasMany<Revision>,
     #[has_one]
