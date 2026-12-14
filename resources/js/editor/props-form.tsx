@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, ImageOff, Plus, Trash2 } from 'lucide-react';
 import { DynamicIcon, type IconName, iconNames } from 'lucide-react/dynamic';
+import type { ReactNode } from 'react';
 
+import { isBound } from '@/blocks/binding';
 import { shapePaths } from '@/blocks/shape/paths';
 import { defaultTokens } from '@/blocks/tokens';
 import { Button } from '@/components/ui/button';
@@ -10,6 +12,8 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
+import { bindable, bindOptions } from './bindings';
+import { BindButton, type BindingContext, BoundControl } from './bound-field';
 import { type Field, humanize } from './fields';
 import { ChoiceToggles, JsonInput, RelationInput } from './form-controls';
 import { LinkField } from './link-picker';
@@ -27,10 +31,12 @@ type PropsFormProps = {
     onChange: (values: Values, key: string) => void;
     /** Prefix for change keys, to tell apart the same field on different blocks. */
     scope: string;
+    /** For blocks inside a repeat: the record values props can show instead of typed ones. */
+    binding?: BindingContext;
 };
 
 /** A form generated from a props schema. Clearing an optional field removes it, so its default applies. */
-export function PropsForm({ fields, values, errors, onChange, scope }: PropsFormProps) {
+export function PropsForm({ fields, values, errors, onChange, scope, binding }: PropsFormProps) {
     const set = (name: string, value: unknown) => {
         const next = { ...values };
         if (value === undefined) {
@@ -43,17 +49,44 @@ export function PropsForm({ fields, values, errors, onChange, scope }: PropsForm
 
     return (
         <div className="grid gap-4">
-            {fields.map((field) => (
-                <FieldControl
-                    key={field.name}
-                    field={field}
-                    value={values[field.name]}
-                    error={errors[field.name]}
-                    onChange={(value) => set(field.name, value)}
-                    errors={errors}
-                    scope={`${scope}.${field.name}`}
-                />
-            ))}
+            {fields.map((field) => {
+                const value = values[field.name];
+                const options =
+                    binding?.collection && bindable(field.kind)
+                        ? bindOptions(binding.collection.fields, field.kind)
+                        : [];
+
+                if (isBound(value)) {
+                    return (
+                        <BoundControl
+                            key={field.name}
+                            field={field}
+                            value={value}
+                            options={options}
+                            binding={binding}
+                            error={errors[field.name]}
+                            onChange={(next) => set(field.name, next)}
+                        />
+                    );
+                }
+
+                const [first] = options;
+                return (
+                    <FieldControl
+                        key={field.name}
+                        field={field}
+                        value={value}
+                        error={errors[field.name]}
+                        onChange={(next) => set(field.name, next)}
+                        errors={errors}
+                        scope={`${scope}.${field.name}`}
+                        aside={
+                            binding?.editable &&
+                            first && <BindButton onBind={() => set(field.name, { $bind: first.path })} />
+                        }
+                    />
+                );
+            })}
         </div>
     );
 }
@@ -64,6 +97,7 @@ function FieldControl({
     error,
     errors,
     scope,
+    aside,
     onChange,
 }: {
     field: Field;
@@ -71,6 +105,8 @@ function FieldControl({
     error?: string;
     errors: Record<string, string>;
     scope: string;
+    /** Beside the label, such as a way to bind the prop to record data. */
+    aside?: ReactNode;
     onChange: (value: unknown) => void;
 }) {
     const empty = field.nullable ? null : undefined;
@@ -120,7 +156,7 @@ function FieldControl({
     }
 
     return (
-        <FormField label={field.label} hint={field.description} error={error}>
+        <FormField label={field.label} hint={field.description} error={error} aside={aside}>
             {(control) => {
                 switch (field.kind) {
                     case 'richtext':

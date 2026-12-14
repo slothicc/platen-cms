@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { sourceHandle } from '@/blocks/binding';
 import type { StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import { previewWidths, PreviewWidthPicker } from '@/components/block-preview';
@@ -33,6 +34,7 @@ import { Tooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { blockName } from '@/editor/block-meta';
 import { BlockLibrary } from '@/editor/block-library';
 import { BlockPicker } from '@/editor/block-picker';
+import { repeatAround } from '@/editor/bindings';
 import { Canvas, type Editing } from '@/editor/canvas';
 import { drag, type DragPayload } from '@/editor/drag';
 import { editorReducer, initialState } from '@/editor/history';
@@ -59,6 +61,7 @@ import {
     withoutEmptyStyles,
 } from '@/editor/tree';
 import { type SaveStatus, useAutosave } from '@/editor/use-autosave';
+import { useBindingData } from '@/lib/binding-data';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { PageDocument } from '@/types';
 
@@ -102,6 +105,10 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
 
     const changed = useMemo(() => JSON.stringify(content) !== JSON.stringify(draft.content), [content, draft.content]);
     const selected = selectedId ? findBlock(content.blocks, selectedId) : null;
+    const repeat = selected ? repeatAround(content.blocks, selected.id) : null;
+    const repeatHandle = sourceHandle(repeat?.binding?.source);
+    const repeatData = useBindingData(repeatHandle ? [repeatHandle] : []);
+    const binding = repeat ? { collection: repeatData[repeatHandle ?? '']?.collection, editable: design } : undefined;
     const linkTargets = useMemo(
         () => ({ pages, anchors: anchorsIn(content.blocks), currentPageId: page.id }),
         [pages, content.blocks, page.id],
@@ -264,6 +271,10 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
                     key,
                 })
             }
+            onBinding={(binding) =>
+                change((blocks) => updateBlock(blocks, selected.id, (block) => withField(block, 'binding', binding)))
+            }
+            binding={binding}
             device={device}
             onDevice={setDevice}
         />

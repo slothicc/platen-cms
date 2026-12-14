@@ -1,3 +1,4 @@
+pub mod binding_data;
 pub mod collection_records;
 pub mod collections;
 pub mod dashboard;

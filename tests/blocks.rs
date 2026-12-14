@@ -47,7 +47,10 @@ fn a_composed_page_is_valid() {
         { "id": "s2", "type": "spacer" },
     ]));
 
-    assert_eq!(blocks::validate(&content).map_err(|error| error.errors), Ok(()));
+    assert_eq!(
+        blocks::validate(&content).map(|_| ()).map_err(|error| error.errors),
+        Ok(())
+    );
     assert!(blocks::validate(&content::blank_page()).is_ok());
 }
 
@@ -194,7 +197,7 @@ fn raw_values_cannot_escape_their_declaration() {
     ] {
         let content = page(json!([{ "id": "s", "type": "spacer", "style": { "base": { "background": value } } }]));
         assert_eq!(
-            blocks::validate(&content).map_err(|error| error.errors),
+            blocks::validate(&content).map(|_| ()).map_err(|error| error.errors),
             Ok(()),
             "`{value}` should be allowed"
         );

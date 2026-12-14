@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::db::{self, col};
 use laravel::errors::Status;
 use laravel::model::{create, update};
@@ -6,8 +8,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
-use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
+use crate::blocks::{self, Bindings, ContentError, InvalidContent, SCHEMA_VERSION};
+use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference, Schema};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
 
 /// Raised when someone saved the document after the caller started from an older revision.
@@ -184,7 +186,8 @@ pub async fn commit_revision(
 /// Every revision must be valid for its kind. Unsaved working copies may be mid-edit, so they aren't checked.
 async fn validate(kind: DocumentKind, collection_id: Option<u64>, content: &Value) -> laravel::Result<()> {
     if kind.has_blocks() {
-        blocks::validate(content)?;
+        let bindings = blocks::validate(content)?;
+        check_bindings(bindings).await?;
     } else if kind == DocumentKind::Record {
         let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
         let references = collections::validate(&collection.schema, content)?;
@@ -192,6 +195,58 @@ async fn validate(kind: DocumentKind, collection_id: Option<u64>, content: &Valu
     }
 
     Ok(())
+}
+
+/// Repeats must bind to collections that exist, and filter, sort and bind by fields those collections have.
+async fn check_bindings(bindings: Bindings) -> laravel::Result<()> {
+    let mut schemas: HashMap<String, Option<Schema>> = HashMap::new();
+    for repeat in &bindings.repeats {
+        if !schemas.contains_key(&repeat.collection) {
+            let collection = Collection::first_where(Collection::handle.eq(&repeat.collection)).await?;
+            schemas.insert(
+                repeat.collection.clone(),
+                collection.map(|collection| collection.schema),
+            );
+        }
+    }
+
+    let mut errors = Vec::new();
+    let mut add = |path: String, message: String| errors.push(ContentError { path, message });
+
+    for repeat in &bindings.repeats {
+        let Some(Some(schema)) = schemas.get(&repeat.collection) else {
+            add(
+                format!("{}/source", repeat.path),
+                format!("names `{}`, which isn't a collection", repeat.collection),
+            );
+            continue;
+        };
+        for field in repeat.filter.iter().filter(|field| !schema.sortable(field)) {
+            add(
+                format!("{}/filter/{field}", repeat.path),
+                format!("isn't a field of the {} collection", repeat.collection),
+            );
+        }
+        if let Some(sort) = repeat.sort.as_ref().filter(|sort| !schema.sortable(sort)) {
+            add(
+                format!("{}/sort", repeat.path),
+                format!("`{sort}` isn't a field of the {} collection", repeat.collection),
+            );
+        }
+    }
+
+    for prop in &bindings.props {
+        if let Some(Some(schema)) = schemas.get(&prop.collection)
+            && let Err(message) = schema.bindable(&prop.field)
+        {
+            add(prop.path.clone(), message);
+        }
+    }
+
+    match errors.is_empty() {
+        true => Ok(()),
+        false => Err(InvalidContent { errors }.into()),
+    }
 }
 
 /// Relation fields must point at records that exist, in the collection the field names.

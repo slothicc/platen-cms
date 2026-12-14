@@ -99,6 +99,9 @@ pub struct SelectOption {
     pub label: String,
 }
 
+/// What every record has besides its fields, which bindings reach as `record.title` and so on.
+const RECORD_PROPERTIES: [&str; 3] = ["title", "slug", "url"];
+
 impl Schema {
     /// Reads a schema sent as JSON, reporting a shape it can't read as a problem with the whole schema.
     pub fn parse(value: serde_json::Value) -> Result<Schema, InvalidContent> {
@@ -120,6 +123,44 @@ impl Schema {
             true => Ok(()),
             false => Err(InvalidContent { errors }),
         }
+    }
+
+    /// Whether a prop can bind to the field at `path` (the part after `record.`): a field, a field inside a
+    /// group, or one of every record's own `title`, `slug` and `url`. Answers why not.
+    pub fn bindable(&self, path: &[String]) -> Result<(), String> {
+        if let [own] = path
+            && RECORD_PROPERTIES.contains(&own.as_str())
+        {
+            return Ok(());
+        }
+
+        let mut fields = &self.fields;
+        for (depth, handle) in path.iter().enumerate() {
+            let named = path[..=depth].join(".");
+            let field = fields
+                .iter()
+                .find(|field| &field.handle == handle)
+                .ok_or_else(|| format!("binds to `{named}`, which isn't a field of the collection"))?;
+            let last = depth + 1 == path.len();
+
+            match &field.kind {
+                FieldKind::Group { fields: inner } if !last => fields = inner,
+                FieldKind::Group { .. } => return Err(format!("binds to the group `{named}`: bind one of its fields")),
+                FieldKind::Repeater { .. } => {
+                    return Err(format!("binds to `{named}`, a list, which a single prop can't show"));
+                }
+                _ if !last => return Err(format!("binds inside `{named}`, which has no fields of its own")),
+                _ => {}
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Whether `handle` names a top-level field, or a property every record has, that repeats can filter
+    /// and sort by.
+    pub fn sortable(&self, handle: &str) -> bool {
+        RECORD_PROPERTIES.contains(&handle) || self.fields.iter().any(|field| field.handle == handle)
     }
 
     /// A record with every field empty, for a new record's first revision.

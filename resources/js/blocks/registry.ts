@@ -8,6 +8,7 @@ import heading from './heading/schema.ts';
 import icon from './icon/schema.ts';
 import layer from './layer/schema.ts';
 import media from './media/schema.ts';
+import repeat from './repeat/schema.ts';
 import section from './section/schema.ts';
 import shape from './shape/schema.ts';
 import spacer from './spacer/schema.ts';
@@ -20,6 +21,7 @@ export const blockDefinitions: BlockDefinition[] = [
     stack,
     grid,
     layer,
+    repeat,
     spacer,
     divider,
     heading,

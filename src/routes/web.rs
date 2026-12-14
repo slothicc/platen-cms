@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    collection_records, collections, dashboard, home, new_passwords, page_revisions, page_working_copies, pages,
-    password_reset_links, profile, profile_password, sessions, users,
+    binding_data, collection_records, collections, dashboard, home, new_passwords, page_revisions, page_working_copies,
+    pages, password_reset_links, profile, profile_password, sessions, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -40,6 +40,7 @@ pub fn routes(route: &mut Router) {
 
             resource!(collections).except([Action::Show]);
             route.scope_bindings().group(|route| {
+                route.get("/collections/{collection}/binding-data", binding_data::show);
                 route.get("/collections/{collection}/records", collection_records::index);
                 route.get("/collections/{collection}/records/create", collection_records::create);
                 route.post("/collections/{collection}/records", collection_records::store);

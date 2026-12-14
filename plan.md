@@ -398,7 +398,7 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] `collections` schema definitions and field types (schema builder at `/admin/collections`; records validated in Rust, relations checked against their collection)
     * [x] Record editor generated from the collection schema
     * [x] Built-in Posts, Categories, Tags collections (`core`, so they can't be deleted)
-    * [ ] `repeat` block + prop-level `$bind` references, resolved in preview
+    * [x] `repeat` block + prop-level `$bind` references, resolved in preview (preview shows each record's latest version; the published site will resolve against published record content once records can be published)
 * **Module:** Media
     * [ ] Upload to `public` disk, media table, library UI, picker for media fields
     * [ ] Image variants job (responsive sizes)

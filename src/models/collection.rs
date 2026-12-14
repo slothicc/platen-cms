@@ -68,6 +68,16 @@ impl CollectionFactory {
         })
     }
 
+    pub fn handle(self, handle: &str) -> Self {
+        let handle = handle.to_owned();
+        self.state(move |collection, _| collection.handle(handle.clone()))
+    }
+
+    pub fn route_pattern(self, pattern: &str) -> Self {
+        let pattern = pattern.to_owned();
+        self.state(move |collection, _| collection.route_pattern(Some(pattern.clone())))
+    }
+
     pub fn schema(self, schema: serde_json::Value) -> Self {
         let schema = Schema::parse(schema).expect("the factory's schema should be readable");
         self.state(move |collection, _| collection.schema(schema.clone()))

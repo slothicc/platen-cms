@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/react';
 import { ArrowUpLeft, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { isBound } from '@/blocks/binding';
 import type { BlockNode, PreparedBlock } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
 import { BlockPreview, type PreviewWidth } from '@/components/block-preview';
@@ -166,7 +167,7 @@ export function Canvas(props: CanvasProps) {
 
     const override = useCallback(
         (block: PreparedBlock) => {
-            if (!doc || !editing || block.id !== editing.id || block.problem) return undefined;
+            if (!doc || !editing || block.id !== editing.id || block.problem || block.copy) return undefined;
             const inline = block.definition?.inline;
             if (!inline) return undefined;
             const value = (block.props as Record<string, unknown>)[inline.prop];
@@ -263,7 +264,11 @@ export function Canvas(props: CanvasProps) {
 
 function inlineProp(blocks: BlockNode[], id: string) {
     const block = findBlock(blocks, id);
-    return block ? findDefinition(block.type)?.inline : undefined;
+    const inline = block ? findDefinition(block.type)?.inline : undefined;
+    // A bound prop shows record values, so there's nothing on the canvas to type into...
+    const value = (block?.props as Record<string, unknown> | undefined)?.[inline?.prop ?? ''];
+
+    return isBound(value) ? undefined : inline;
 }
 
 function Outline({ box, tone, children }: { box: Box; tone: 'hover' | 'selected'; children?: ReactNode }) {
