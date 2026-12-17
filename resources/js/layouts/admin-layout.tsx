@@ -53,7 +53,7 @@ function navigation(collections: NavCollection[]): NavSection[] {
                         iconName: collection.icon,
                         visible: (auth) => auth.can.viewPages,
                     })),
-                { label: 'Media', href: '/admin/media', icon: Images, visible: (auth) => auth.can.viewPages },
+                { label: 'Media', href: '/admin/media', icon: Images, visible: (auth) => auth.can.viewMedia },
             ],
         },
         {

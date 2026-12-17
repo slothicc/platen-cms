@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ImageOff, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { DynamicIcon, type IconName, iconNames } from 'lucide-react/dynamic';
 import type { ReactNode } from 'react';
 
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { MediaInput } from '@/media/media-input';
 
 import { bindable, bindOptions } from './bindings';
 import { BindButton, type BindingContext, BoundControl } from './bound-field';
@@ -278,10 +279,12 @@ function FieldControl({
                         );
                     case 'media':
                         return (
-                            <div className="flex items-center gap-3 rounded-lg border border-dashed px-3 py-3 text-[13px] text-muted-foreground">
-                                <ImageOff className="size-4 shrink-0" />
-                                Choosing images arrives with the media library.
-                            </div>
+                            <MediaInput
+                                control={control}
+                                value={value}
+                                multiple={field.multiple ?? false}
+                                onChange={onChange}
+                            />
                         );
                     case 'unsupported':
                         return (

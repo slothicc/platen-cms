@@ -382,7 +382,7 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Block definition format: `defineBlock` in `resources/js/blocks/define.ts` (zod props, LLM-facing description, variants as style presets, children/bindings/effects/interactive flags, intrinsic style derived from props). One folder per block with `schema.ts` + `Block.tsx`
     * [x] `npm run blocks:manifest` (also run by `npm run build`) writes `resources/blocks.manifest.json`: props as JSON Schema plus the style allowlist. Rust embeds it at compile time (`src/blocks`) and validates every committed revision of page/pattern/region documents: envelope, types, props, variants, nesting, unique ids, style. CI fails if the manifest is stale
     * [x] Layout primitives: section (scheme + gradient), container, stack, grid (one column below md, explicit tracks above), layer, spacer, divider
-    * [x] Element primitives: heading, text (ProseMirror JSON rich text), media (placeholder until the Media module), button (primary/secondary/link variants), icon (Lucide), shape (preset SVGs), embed (YouTube/Vimeo via privacy-friendly players)
+    * [x] Element primitives: heading, text (ProseMirror JSON rich text), media (image or video from the library, focal point), button (primary/secondary/link variants), icon (Lucide), shape (preset SVGs), embed (YouTube/Vimeo via privacy-friendly players)
     * [x] Style object: breakpoints/states/reduced-motion keys, property allowlist, `token:group.name` refs → CSS variables, and raw values checked by the same strict scanner in Rust and TypeScript (no `;{}<>\!@`, comments, `url()`, or unbalanced brackets/quotes). TypeScript compiler merges intrinsic < variant < author styles into `[data-block]`-scoped CSS. Default tokens (fluid type scale, schemes) stand in until the Phase 4 theme document
     * [x] Isolated iframe preview with desktop/tablet/mobile widths on the version screen; invalid or unknown blocks render as labelled placeholders
 * **Module:** Page Editor ✅
@@ -400,7 +400,8 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Prop-level `$bind` references to the document's own record, resolved in preview. The first `repeat` block was removed: a loop block that repeats a collection template per record comes with templates
     * [x] Custom fields for pages: a core `pages` collection holds the schema; values live in the page's content, are edited in the editor's Page panel and validated in Rust; page props bind to them
 * **Module:** Media
-    * [ ] Upload to `public` disk, media table, library UI, picker for media fields
+    * [x] Upload to `public` disk, media table, library UI (search, kind filter, alt text, caption, focal point)
+    * [x] Media picker for media fields and props (choose or upload), media blocks render library files in preview
     * [ ] Image variants job (responsive sizes)
 
 ### Phase 3: Editing Locks and Realtime

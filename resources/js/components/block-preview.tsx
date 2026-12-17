@@ -2,10 +2,12 @@ import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { AssetsProvider, mediaIds } from '@/blocks/assets';
 import { type BindingScope, prepareBlocks } from '@/blocks/document';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
 import { baseCss, tokensCss } from '@/blocks/tokens';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useMediaItems } from '@/media/library';
 
 const frameDocument =
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -72,6 +74,7 @@ export function BlockPreview({
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
     const prepared = useMemo(() => prepareBlocks(blocks, undefined, scope), [blocks, scope]);
+    const { items: assets } = useMediaItems(mediaIds(prepared.blocks));
 
     useEffect(() => {
         if (!body) {
@@ -114,7 +117,9 @@ export function BlockPreview({
                 createPortal(
                     <>
                         <style>{tokensCss() + baseCss + prepared.css + frameCss}</style>
-                        <BlockTree blocks={prepared.blocks} override={override} />
+                        <AssetsProvider value={assets}>
+                            <BlockTree blocks={prepared.blocks} override={override} />
+                        </AssetsProvider>
                     </>,
                     body,
                 )}

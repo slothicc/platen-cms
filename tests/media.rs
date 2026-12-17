@@ -178,3 +178,25 @@ async fn the_picker_searches_and_looks_up_files(app: Application) -> laravel::Re
 
     Ok(())
 }
+
+#[laravel::test]
+async fn screens_know_who_can_upload(app: Application) -> laravel::Result<()> {
+    let author = User::factory().role(Role::Author).create().await?;
+    let viewer = User::factory().role(Role::Viewer).create().await?;
+
+    app.get("/admin")
+        .acting_as(&author)
+        .await
+        .assert_inertia()
+        .equals("auth.can.viewMedia", true)
+        .equals("auth.can.uploadMedia", true);
+
+    app.get("/admin")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .equals("auth.can.viewMedia", true)
+        .equals("auth.can.uploadMedia", false);
+
+    Ok(())
+}

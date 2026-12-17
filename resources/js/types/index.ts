@@ -27,6 +27,8 @@ export type SharedProps = {
             viewPages: boolean;
             createPages: boolean;
             manageCollections: boolean;
+            viewMedia: boolean;
+            uploadMedia: boolean;
         };
     };
     /** Every collection, for the navigation. */

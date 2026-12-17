@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{Collection, CollectionPolicy, DocumentPolicy, User, UserPolicy};
+use crate::models::{Collection, CollectionPolicy, DocumentPolicy, MediaPolicy, User, UserPolicy};
 
 pub struct HandleInertiaRequests;
 
@@ -35,6 +35,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "viewPages": request.can(DocumentPolicy::view_any, ()).await?,
                 "createPages": request.can(DocumentPolicy::create, ()).await?,
                 "manageCollections": request.can(CollectionPolicy::manage, ()).await?,
+                "viewMedia": request.can(MediaPolicy::view_any, ()).await?,
+                "uploadMedia": request.can(MediaPolicy::create, ()).await?,
             },
         });
 
