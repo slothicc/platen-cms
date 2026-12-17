@@ -1,12 +1,14 @@
+use app::jobs::MakeImageVariants;
 use app::models::{AuthorType, FocalPoint, Media, Role, User};
 use laravel::http::client::Attachment;
-use laravel::storage;
+use laravel::{queue, storage};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
 #[laravel::test]
 async fn people_who_write_upload_files_to_the_library(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("public")?;
+    let queue = queue::fake();
     let author = User::factory().role(Role::Author).create().await?;
 
     app.post("/admin/media")
@@ -26,6 +28,16 @@ async fn people_who_write_upload_files_to_the_library(app: Application) -> larav
     assert_eq!(media.uploaded_by_id, Some(author.id));
     assert!(media.path.starts_with("media/"));
     disk.assert_exists(&media.path).await;
+    queue.assert_pushed_where::<MakeImageVariants>(|job| job.media.id == media.id);
+
+    app.post("/admin/media")
+        .acting_as(&author)
+        .header("accept", "application/json")
+        .attach("file", Attachment::from_data(b"%PDF-1.4\n%%EOF\n".to_vec(), "Menu.pdf"))
+        .await
+        .assert_created()
+        .assert_json_path("kind", "document");
+    queue.assert_pushed_times::<MakeImageVariants>(1);
 
     Ok(())
 }

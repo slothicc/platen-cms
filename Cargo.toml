@@ -28,3 +28,22 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Resizing a photo unoptimised takes many seconds, which would hold up the local queue worker.
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3

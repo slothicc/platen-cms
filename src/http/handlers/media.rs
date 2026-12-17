@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::http::{media_json, toast};
+use crate::jobs::MakeImageVariants;
 use crate::models::{AuthorType, FocalPoint, Media, MediaKind, MediaPolicy, User};
 
 #[laravel::query]
@@ -134,7 +135,12 @@ pub async fn store(
     })
     .await?;
 
-    Ok(Created(media_json::summary(&media).await?))
+    let summary = media_json::summary(&media).await?;
+    if media.kind() == MediaKind::Image {
+        MakeImageVariants { media }.dispatch().await?;
+    }
+
+    Ok(Created(summary))
 }
 
 pub async fn update(mut media: Media, Valid(input): Valid<MediaDetails>) -> laravel::Result<Redirect> {

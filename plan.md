@@ -402,7 +402,7 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
 * **Module:** Media
     * [x] Upload to `public` disk, media table, library UI (search, kind filter, alt text, caption, focal point)
     * [x] Media picker for media fields and props (choose or upload), media blocks render library files in preview
-    * [ ] Image variants job (responsive sizes)
+    * [x] Image variants job: JPEG (or PNG with transparency) copies at 640/1024/1600/2400px wide, EXIF orientation applied, offered in `srcset`
 
 ### Phase 3: Editing Locks and Realtime
 
