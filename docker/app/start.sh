@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the app, runs migrations, then runs the web server and queue worker side by side.
-# If either process exits, the other is stopped too, so the container never runs half an app.
+# Builds the app, runs migrations, then runs the web server, queue worker and scheduler side by side.
+# If any process exits, the others are stopped too, so the container never runs half an app.
 set -euo pipefail
 
 cargo build
@@ -10,6 +10,7 @@ app="$CARGO_TARGET_DIR/debug/laravel-rust"
 "$app" migrate --force
 
 "$app" queue:work &
+"$app" schedule:work &
 "$app" &
 
 stop() {

@@ -4,8 +4,9 @@ use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    collection_records, collections, dashboard, home, media, media_search, new_passwords, page_revisions,
-    page_working_copies, pages, password_reset_links, profile, profile_password, sessions, users,
+    collection_records, collections, dashboard, document_locks, heartbeats, home, lock_requests, media, media_search,
+    new_passwords, page_revisions, page_working_copies, pages, password_reset_links, profile, profile_password,
+    record_working_copies, sessions, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -51,11 +52,22 @@ pub fn routes(route: &mut Router) {
                     "/collections/{collection}/records/{document}",
                     collection_records::update,
                 );
+                route.put(
+                    "/collections/{collection}/records/{document}/working-copy",
+                    record_working_copies::update,
+                );
             });
+
+            route.post("/heartbeat", heartbeats::store);
+            route.delete("/documents/{document}/lock", document_locks::destroy);
+            route.post("/documents/{document}/lock-requests", lock_requests::store);
+            route.put("/lock-requests/{lock_request}", lock_requests::update);
             route.get("/media", media::index);
             route.get("/media/search", media_search::index);
             // Uploads may be up to 50 MB, above the default limit for a form...
-            route.post("/media", media::store).middleware(LimitUploads::megabytes(52));
+            route
+                .post("/media", media::store)
+                .middleware(LimitUploads::megabytes(52));
             route.put("/media/{media}", media::update);
             route.delete("/media/{media}", media::destroy);
 

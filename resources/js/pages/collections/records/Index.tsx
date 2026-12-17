@@ -10,15 +10,24 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/lib/utils';
+import { EditingBadge } from '@/locking/editing-badge';
+import type { Editor } from '@/locking/heartbeat';
+import { useEditors } from '@/locking/use-edit-lock';
 import type { CollectionSummary, RecordDocument } from '@/types';
 
 type Props = {
     collection: CollectionSummary;
     records: RecordDocument[];
+    /** Who is editing each record right now, by id. */
+    editors: Record<string, Editor>;
     can: { create: boolean; manageCollection: boolean };
 };
 
-export default function RecordsIndex({ collection, records, can }: Props) {
+export default function RecordsIndex({ collection, records, editors: initialEditors, can }: Props) {
+    const editors = useEditors(
+        initialEditors,
+        records.map((record) => record.id),
+    );
     const base = `/admin/collections/${collection.handle}`;
     const create = can.create && (
         <Button asChild>
@@ -83,7 +92,10 @@ export default function RecordsIndex({ collection, records, can }: Props) {
                                         </p>
                                     </TableCell>
                                     <TableCell className="hidden sm:table-cell">
-                                        <PageStatus page={record} />
+                                        <div className="flex items-center gap-2">
+                                            <PageStatus page={record} />
+                                            {editors[record.id] && <EditingBadge editor={editors[record.id]} />}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
                                         {formatDate(record.updated_at)}

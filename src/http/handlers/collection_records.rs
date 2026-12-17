@@ -7,10 +7,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::actions::content::{self, StaleRevision};
+use crate::actions::locking::Locked;
 use crate::blocks::InvalidContent;
 use crate::collections::{self, RECORD_SCHEMA_VERSION};
-use crate::http::{content_errors, raw_json, toast};
-use crate::models::{Collection, CollectionPolicy, Document, DocumentKind, DocumentPolicy, Revision, User};
+use crate::http::{content_errors, lock_json, raw_json, toast};
+use crate::models::{
+    Collection, CollectionPolicy, Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy,
+};
 
 const SLUG: &str = r"\A[a-z0-9]+(-[a-z0-9]+)*\z";
 
@@ -60,6 +63,8 @@ pub async fn index(Authenticated(user): Authenticated<User>, collection: Collect
         .get()
         .await?;
 
+    let ids: Vec<_> = records.iter().map(|record| record.id).collect();
+    let editors = lock_json::editors(&ids).await?;
     let can = json!({
         "create": user.can(DocumentPolicy::create, ()).await?,
         "manageCollection": user.can(CollectionPolicy::manage, ()).await?,
@@ -67,7 +72,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, collection: Collect
 
     Ok(inertia::render(
         "collections/records/Index",
-        props! { collection => summary(&collection), records, can },
+        props! { collection => summary(&collection), records, editors, can },
     ))
 }
 
@@ -101,9 +106,30 @@ pub async fn edit(
 ) -> laravel::Result<Page> {
     user.authorize(DocumentPolicy::update, &record).await?;
 
+    let lock = lock_json::open(&record, &user).await?;
+    // Taking over a quiet editor's lock saves their changes as a new version, so read the draft afresh...
+    let record = Document::find_or_fail(record.id).await?;
+
     let draft = Revision::find_or_fail(record.draft_revision_id.or_abort(404)?).await?;
-    let fields = draft.content.get("fields").cloned().unwrap_or_else(|| json!({}));
-    let draft = json!({ "id": draft.id, "number": draft.number, "fields": fields, "createdAt": draft.created_at });
+    let working_copy = match WorkingCopy::query()
+        .filter(WorkingCopy::document_id.eq(record.id) & WorkingCopy::base_revision_id.eq(draft.id))
+        .first()
+        .await?
+    {
+        Some(copy) => Some(json!({
+            "fields": fields_of(&copy.content),
+            "updatedAt": copy.updated_at,
+            "editor": User::find(copy.user_id).await?.map(|editor| editor.name),
+            "mine": copy.user_id == user.id,
+        })),
+        None => None,
+    };
+    let draft = json!({
+        "id": draft.id,
+        "number": draft.number,
+        "fields": fields_of(&draft.content),
+        "createdAt": draft.created_at,
+    });
 
     let relations = collections::relation_options(&collection.schema.fields).await?;
     let history = content::history(&record).await?;
@@ -128,6 +154,8 @@ pub async fn edit(
             }),
             record => json!({ "id": record.id, "title": record.title, "slug": record.slug }),
             draft,
+            workingCopy => working_copy,
+            lock,
             relations,
             pages,
             history,
@@ -155,7 +183,7 @@ pub async fn update(
         Err(error) => {
             return Err(match error.downcast_ref::<InvalidContent>() {
                 Some(invalid) => content_errors::keyed("content", invalid).into(),
-                None if error.is::<StaleRevision>() => {
+                None if error.is::<StaleRevision>() || error.is::<Locked>() => {
                     let mut errors = InvalidInput::new();
                     errors.add("content", error.to_string());
                     errors.into()
@@ -181,6 +209,10 @@ pub async fn update(
     }
 
     Ok(redirect!(edit, &collection, &record))
+}
+
+fn fields_of(content: &Value) -> Value {
+    content.get("fields").cloned().unwrap_or_else(|| json!({}))
 }
 
 fn summary(collection: &Collection) -> Value {

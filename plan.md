@@ -1,6 +1,6 @@
 # Platen CMS: An LLM-Native CMS Built on Laravel for Rust
 
-> **Status:** Phase 1 (Foundations) complete, 13 Dec 2026. Next: Phase 2 (Content Core).
+> **Status:** Phases 1–3 complete (Phase 3, Editing Locks and Realtime, 18 Dec 2026). Next: Phase 4 (Design System).
 > **Starting point:** fresh Laravel for Rust 0.2 scaffold (users/cache/jobs migrations, welcome page, Inertia + React + TS + Tailwind, Postgres + Redis via `compose.yaml`).
 > The previous PHP/Blade/Livewire plan is preserved in `plan.original.md` for reference.
 
@@ -404,15 +404,17 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] Media picker for media fields and props (choose or upload), media blocks render library files in preview
     * [x] Image variants job: JPEG (or PNG with transparency) copies at 640/1024/1600/2400px wide, EXIF orientation applied, offered in `srcset`
 
-### Phase 3: Editing Locks and Realtime
+### Phase 3: Editing Locks and Realtime ✅
 
-* [ ] `edit_locks` + `lock_requests`. Acquire/renew/release actions
-* [ ] Heartbeat endpoint + client hook (adaptive intervals, Page Visibility, autosave piggy-backed)
-* [ ] "Who's editing" indicators in lists and editor (from heartbeat responses)
-* [ ] Read-only mode + "Request to edit" UI
-* [ ] `LockTakeover` workflow (notify → wait with timeout → accept keep/discard | deny | expire)
-* [ ] Toasts delivered via heartbeat. Keep/discard dialog
-* [ ] Stale-lock sweeper tick (preserve working copy as draft revision)
+Covers pages and collection records.
+
+* [x] `edit_locks` (one per document, held by a user; agents and the site-wide lock come in Phase 7) + `lock_requests`. Actions in `src/actions/locking.rs`: acquire (opening an editor), heartbeat, release (leaving it), request, answer, expire, sweep. Every write to a document's content (autosave, save version, page title/address, record save) takes the lock first, so the actions enforce it for humans and, later, agents (`Locked`, 423). Lock changes serialise on the document's row
+* [x] Heartbeat endpoint (`POST /admin/heartbeat`: renews the tab's lock; answers with its lock state, who is editing watched documents, requests to answer and news of requests sent) + `useHeartbeat` client hook: 2.5s while a request waits on either side, 10s while editing or watching, 60s on lists or in a hidden tab, and an immediate beat when the tab comes back. Autosave also renews the lock; a 423 from it reloads the editor read-only
+* [x] "Who's editing" indicators on the Pages and record lists, the page overview, and the editors
+* [x] Read-only mode: the page editor shows a preview of the page (with the holder's unsaved changes) and the record form is disabled, under a banner with "Request to edit"; when the holder leaves, "Start editing"
+* [x] `LockTakeover` workflow (`locking.takeover`): waits 60s for an answer, then expires the request. Answers are applied straight away by the handler (`PUT /admin/lock-requests/{id}`), so both sides see them on their next beat, and resume the workflow to end it
+* [x] Toasts delivered via heartbeat ("Hand over…" / "Keep editing") and the keep/discard dialog. Keeping saves the working copy as a version; changes that aren't valid yet stay as the working copy, and the new editor carries on from them. The requester's editor opens as soon as the lock is theirs
+* [x] Stale locks (no heartbeat for 2 min) pass on when someone else opens the document, and a scheduled sweep (every minute) ends the rest, saving the quiet editor's working copy as a version first. Leaving the editor releases the lock but keeps the working copy. The app container now also runs `schedule:work` (plus `workflow:recover` and `workflow:prune`); rebuild the image (`docker compose up -d --build`) to pick it up
 
 ### Phase 4: Design System
 
@@ -556,8 +558,7 @@ CREATE TABLE revisions (
 
 CREATE TABLE working_copies (
     document_id      UUID PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
-    user_id          BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, -- the editor
-    lock_id          BIGINT NOT NULL,              -- added in Phase 3
+    user_id          BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, -- the editor; only the lock holder writes
     base_revision_id BIGINT NOT NULL REFERENCES revisions(id),
     content          JSONB NOT NULL,
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -598,26 +599,21 @@ CREATE TABLE agent_sessions (
     stopped_by       BIGINT REFERENCES users(id)
 );
 
+-- As built in Phase 3, for human editors. Phase 7 adds the agent holder, the site-wide lock and agent requesters.
 CREATE TABLE edit_locks (
     id               BIGSERIAL PRIMARY KEY,
-    scope            TEXT NOT NULL,             -- document | site
-    document_id      UUID REFERENCES documents(id) ON DELETE CASCADE,
-    holder_type      TEXT NOT NULL,             -- user | agent
-    holder_id        BIGINT NOT NULL,
-    agent_session_id BIGINT REFERENCES agent_sessions(id),
+    document_id      UUID NOT NULL UNIQUE REFERENCES documents(id) ON DELETE CASCADE,
+    user_id          BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     acquired_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     heartbeat_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX edit_locks_document ON edit_locks (document_id) WHERE scope = 'document';
-CREATE UNIQUE INDEX edit_locks_site ON edit_locks (scope) WHERE scope = 'site';
 
 CREATE TABLE lock_requests (
     id              BIGSERIAL PRIMARY KEY,
     document_id     UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-    lock_id         BIGINT NOT NULL,
-    requester_type  TEXT NOT NULL,              -- user | agent
-    requester_id    BIGINT NOT NULL,
-    status          TEXT NOT NULL DEFAULT 'pending', -- pending | accepted | denied | expired
+    lock_id         BIGINT NOT NULL,             -- not a foreign key: the answer outlives the lock
+    requester_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status          TEXT NOT NULL DEFAULT 'pending', -- pending | accepted | denied | expired | cancelled
     resolution      TEXT,                       -- keep | discard
     workflow_run_id TEXT,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -776,12 +772,14 @@ There are three ways to add a new design element. Prefer the lowest that works:
 * Design: tokens by default, with creative tiers above (style object with raw values, theme overrides, template blocks, code blocks), governed by a design check with `design_strictness` (§4.2).
 * Styles are compiled to CSS at publish time by one TypeScript compiler shared with preview, so runtime designs aren't limited to build-time Tailwind classes.
 
+* Takeover requests expire after 60s unanswered; a lock is stale 2 min after its last heartbeat and passes on with the working copy saved as a version (confirmed 18 Dec 2026).
+* Admins can't force-take a human's lock for now; stale locks free themselves.
+* Locks and takeover cover collection records as well as pages; the record form autosaves to a working copy.
+
 **To confirm**
-1. Takeover timeout behaviour: is "expire after 60s, auto-release if the holder is stale" right?
-2. Should admins be able to force-take a human's lock (working copy auto-saved)?
-3. Can humans request access *from* an active agent session, or only admins stopping it?
-4. Agent session scope: always the whole site, or allow a declared narrower scope (e.g. "only the blog")?
-5. Block schema source of truth: TypeScript/zod (proposed) vs Rust structs.
-6. Default `design_strictness` for new installs: `warn` (proposed) or `strict`?
-7. Template block slots (wrapping child blocks): v1 or later (proposed later)?
-8. Is headless Chromium an acceptable optional dependency for the LLM `screenshot` tool?
+1. Can humans request access *from* an active agent session, or only admins stopping it?
+2. Agent session scope: always the whole site, or allow a declared narrower scope (e.g. "only the blog")?
+3. Block schema source of truth: TypeScript/zod (proposed) vs Rust structs.
+4. Default `design_strictness` for new installs: `warn` (proposed) or `strict`?
+5. Template block slots (wrapping child blocks): v1 or later (proposed later)?
+6. Is headless Chromium an acceptable optional dependency for the LLM `screenshot` tool?

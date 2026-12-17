@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Bot, ChevronRight, PenLine } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { PageHeader } from '@/components/page-header';
 import { PageStatus } from '@/components/page-status';
@@ -11,16 +11,25 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, formatDateTime } from '@/lib/utils';
+import type { Editor } from '@/locking/heartbeat';
+import { useEditors } from '@/locking/use-edit-lock';
 import type { HistoryEntry, PageDocument } from '@/types';
 
 type Props = {
     page: PageDocument;
     history: HistoryEntry[];
     workingCopy: { editor: string | null; updatedAt: string } | null;
+    /** Who has the page open in the editor, if anyone. */
+    editor: Editor | null;
     can: { update: boolean };
 };
 
-export default function ShowPage({ page, history, workingCopy, can }: Props) {
+export default function ShowPage({ page, history, workingCopy, editor: initialEditor, can }: Props) {
+    const editors = useEditors(
+        useMemo(() => (initialEditor ? { [page.id]: initialEditor } : {}), [page.id, initialEditor]),
+        [page.id],
+    );
+    const editor = editors[page.id];
     return (
         <>
             <Head title={page.title} />
@@ -40,11 +49,18 @@ export default function ShowPage({ page, history, workingCopy, can }: Props) {
                 }
             />
 
-            {workingCopy && (
+            {editor ? (
                 <Alert className="mb-6">
-                    {workingCopy.editor ?? 'Someone'} has unsaved changes to this page, last autosaved{' '}
-                    {formatDateTime(workingCopy.updatedAt)}.
+                    {editor.name} is editing this page right now
+                    {workingCopy && <>, last autosaved {formatDateTime(workingCopy.updatedAt)}</>}.
                 </Alert>
+            ) : (
+                workingCopy && (
+                    <Alert className="mb-6">
+                        {workingCopy.editor ?? 'Someone'} has unsaved changes to this page, last autosaved{' '}
+                        {formatDateTime(workingCopy.updatedAt)}.
+                    </Alert>
+                )
             )}
 
             <div className="grid items-start gap-6 lg:grid-cols-3">

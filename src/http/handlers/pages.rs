@@ -6,8 +6,9 @@ use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde_json::json;
 
 use crate::actions::content::{self, NewDocument};
+use crate::actions::locking;
 use crate::collections;
-use crate::http::toast;
+use crate::http::{lock_json, toast};
 use crate::models::{Collection, Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy};
 
 #[laravel::input]
@@ -78,9 +79,11 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
+    let ids: Vec<_> = pages.iter().map(|page| page.id).collect();
+    let editors = lock_json::editors(&ids).await?;
     let can = json!({ "create": user.can(DocumentPolicy::create, ()).await? });
 
-    Ok(inertia::render("pages/Index", props! { pages, can }))
+    Ok(inertia::render("pages/Index", props! { pages, editors, can }))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -127,18 +130,27 @@ pub async fn show(Authenticated(user): Authenticated<User>, page: Document) -> l
         None => None,
     };
 
+    let editor = locking::holders(&[page.id])
+        .await?
+        .pop()
+        .map(|holder| json!({ "id": holder.user_id, "name": holder.name }));
     let can = json!({ "update": user.can(DocumentPolicy::update, &page).await? });
 
     Ok(inertia::render(
         "pages/Show",
-        props! { page, history, workingCopy => working_copy, can },
+        props! { page, history, workingCopy => working_copy, editor, can },
     ))
 }
 
-/// The page editor. It opens on the unsaved working copy when there is one for the current draft.
+/// The page editor. Opening it takes the page's lock; while someone else has it, the page is shown read-only.
+/// It opens on the unsaved working copy when there is one for the current draft.
 pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> laravel::Result<Page> {
     user.authorize(DocumentPolicy::update, &page).await?;
     laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+
+    let lock = lock_json::open(&page, &user).await?;
+    // Taking over a quiet editor's lock saves their changes as a new version, so read the draft afresh...
+    let page = Document::find_or_fail(page.id).await?;
 
     let draft = Revision::find_or_fail(page.draft_revision_id.or_abort(404)?).await?;
 
@@ -175,13 +187,19 @@ pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> l
 
     Ok(inertia::render(
         "pages/Edit",
-        props! { page, draft, workingCopy => working_copy, pages, fields, relations, can },
+        props! { page, draft, workingCopy => working_copy, lock, pages, fields, relations, can },
     ))
 }
 
-/// Saves the page's title and address. These belong to the page rather than to a version of its content.
-pub async fn update(mut page: Document, Valid(input): Valid<PageSettings>) -> laravel::Result<Redirect> {
+/// Saves the page's title and address. These belong to the page rather than to a version of its content,
+/// but only its editor may change them.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut page: Document,
+    Valid(input): Valid<PageSettings>,
+) -> laravel::Result<Redirect> {
     laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+    locking::acquire(&page, &user).await?;
 
     update!(page {
         title: input.title,

@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::actions::content::{self, StaleRevision};
+use crate::actions::locking::Locked;
 use crate::blocks::InvalidContent;
 use crate::http::{content_errors, handlers::pages, raw_json, toast};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, DocumentPolicy, Revision, User};
@@ -41,7 +42,7 @@ pub async fn store(
     match content::commit_revision(&page, &user, input.base_revision_id, input.content, message).await {
         Ok(Some(revision)) => toast::success(format!("Saved version {}.", revision.number))?,
         Ok(None) => toast::info("There were no changes to save.")?,
-        Err(error) if error.is::<StaleRevision>() || error.is::<InvalidContent>() => {
+        Err(error) if error.is::<StaleRevision>() || error.is::<InvalidContent>() || error.is::<Locked>() => {
             return Err(content_errors(error).into());
         }
         Err(error) => return Err(error),

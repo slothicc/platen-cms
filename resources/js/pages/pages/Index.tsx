@@ -10,9 +10,23 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/lib/utils';
+import { EditingBadge } from '@/locking/editing-badge';
+import type { Editor } from '@/locking/heartbeat';
+import { useEditors } from '@/locking/use-edit-lock';
 import type { PageDocument } from '@/types';
 
-export default function PagesIndex({ pages, can }: { pages: PageDocument[]; can: { create: boolean } }) {
+type Props = {
+    pages: PageDocument[];
+    /** Who is editing each page right now, by id. */
+    editors: Record<string, Editor>;
+    can: { create: boolean };
+};
+
+export default function PagesIndex({ pages, editors: initialEditors, can }: Props) {
+    const editors = useEditors(
+        initialEditors,
+        pages.map((page) => page.id),
+    );
     const newPage = can.create && (
         <Button asChild>
             <Link href="/admin/pages/create">
@@ -66,7 +80,10 @@ export default function PagesIndex({ pages, can }: { pages: PageDocument[]; can:
                                         </p>
                                     </TableCell>
                                     <TableCell className="hidden sm:table-cell">
-                                        <PageStatus page={page} />
+                                        <div className="flex items-center gap-2">
+                                            <PageStatus page={page} />
+                                            {editors[page.id] && <EditingBadge editor={editors[page.id]} />}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="hidden text-muted-foreground md:table-cell">
                                         {formatDate(page.updated_at)}

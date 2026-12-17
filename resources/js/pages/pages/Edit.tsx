@@ -4,6 +4,7 @@ import {
     CircleAlert,
     CloudCheck,
     CloudOff,
+    Eye,
     LayoutGrid,
     ListTree,
     LoaderCircle,
@@ -15,7 +16,17 @@ import {
     Settings2,
     Undo2,
 } from 'lucide-react';
-import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+    type DragEvent,
+    type ReactNode,
+    type RefObject,
+    useCallback,
+    useEffect,
+    useMemo,
+    useReducer,
+    useRef,
+    useState,
+} from 'react';
 
 import { knownValues } from '@/collections/record-fields';
 import type { SchemaField } from '@/collections/schema';
@@ -23,7 +34,7 @@ import type { SchemaField } from '@/collections/schema';
 import { pageRecord } from '@/blocks/binding';
 import type { StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
-import { previewWidths, PreviewWidthPicker } from '@/components/block-preview';
+import { BlockPreview, previewWidths, PreviewWidthPicker } from '@/components/block-preview';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -65,12 +76,18 @@ import {
 } from '@/editor/tree';
 import { type SaveStatus, useAutosave } from '@/editor/use-autosave';
 import { cn, formatDateTime } from '@/lib/utils';
+import { HandoverDialog } from '@/locking/handover-dialog';
+import type { LockState } from '@/locking/heartbeat';
+import { LockBanner } from '@/locking/lock-banner';
+import { useHeldLock, useWatchedLock } from '@/locking/use-edit-lock';
 import type { PageDocument } from '@/types';
 
 type Props = {
     page: PageDocument;
     draft: { id: number; number: number; content: PageContent };
     workingCopy: { content: PageContent; updatedAt: string; editor: string | null; mine: boolean } | null;
+    /** Whether this editor has the page, or who does. */
+    lock: LockState;
     pages: LinkablePage[];
     /** The fields every page has, from the Pages collection. */
     fields: SchemaField[];
@@ -82,16 +99,43 @@ export default function EditPage(props: Props) {
     return (
         <TooltipProvider>
             <Head title={`Editing ${props.page.title}`} />
-            {/* Saving a version moves the draft on: start again from it, with a fresh history. */}
-            <Editor key={props.draft.id} {...props} />
+            {props.lock.mine ? <HeldEditor {...props} /> : <ReadOnlyPage {...props} />}
             <Toaster />
         </TooltipProvider>
     );
 }
 
+/** The editor, for whoever holds the page's lock. It lives above the editor so saving a version keeps it. */
+function HeldEditor(props: Props) {
+    const lock = useHeldLock(props.page.id, 'page');
+    const flush = useRef<() => Promise<void>>(async () => {});
+
+    return (
+        <>
+            {/* Saving a version moves the draft on: start again from it, with a fresh history. */}
+            <Editor key={props.draft.id} {...props} flushRef={flush} />
+            <HandoverDialog
+                request={lock.answering}
+                noun="page"
+                onChoose={(resolution) => lock.handOver(resolution, () => flush.current())}
+                onClose={lock.dismiss}
+            />
+        </>
+    );
+}
+
 type ErrorList = { field: string; message: string }[];
 
-function Editor({ page, draft, workingCopy, pages, fields, relations, can }: Props) {
+function Editor({
+    page,
+    draft,
+    workingCopy,
+    pages,
+    fields,
+    relations,
+    can,
+    flushRef,
+}: Props & { flushRef: RefObject<() => Promise<void>> }) {
     const [state, dispatch] = useReducer(editorReducer, workingCopy?.content ?? draft.content, initialState);
     const { content, selectedId } = state;
     const [device, setDevice] = useState<Device>('desktop');
@@ -107,6 +151,10 @@ function Editor({ page, draft, workingCopy, pages, fields, relations, can }: Pro
     });
     const autosave = useAutosave(`/admin/pages/${page.id}/working-copy`, draft.id, content, true);
     const design = can.design;
+
+    useEffect(() => {
+        flushRef.current = autosave.flush;
+    }, [flushRef, autosave.flush]);
 
     const changed = useMemo(() => JSON.stringify(content) !== JSON.stringify(draft.content), [content, draft.content]);
     const selected = selectedId ? findBlock(content.blocks, selectedId) : null;
@@ -518,6 +566,65 @@ function Editor({ page, draft, workingCopy, pages, fields, relations, can }: Pro
                 </div>
             </RelationOptionsProvider>
         </LinkTargetsProvider>
+    );
+}
+
+/** The page as its editor left it, for everyone else while someone has it open. */
+function ReadOnlyPage({ page, draft, workingCopy, lock, fields }: Props) {
+    const watched = useWatchedLock(page.id, lock);
+    const [device, setDevice] = useState<Device>('desktop');
+    const content = workingCopy?.content ?? draft.content;
+    const scope = useMemo(() => ({ record: pageRecord(page, content), fields }), [page, content, fields]);
+
+    return (
+        <div className="flex h-dvh flex-col bg-background text-foreground">
+            <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-surface px-2 sm:px-3">
+                <Tooltip label="Back to the page">
+                    <Button asChild variant="ghost" size="icon" aria-label="Back to the page">
+                        <Link href={`/admin/pages/${page.id}`}>
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                </Tooltip>
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                        <h1 className="truncate text-sm font-semibold">{page.title}</h1>
+                        <Badge>
+                            <Eye className="size-3" />
+                            Read only
+                        </Badge>
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">
+                        {workingCopy
+                            ? `Showing ${workingCopy.editor ? `${workingCopy.editor}'s` : 'the'} unsaved changes from ${formatDateTime(workingCopy.updatedAt)}`
+                            : `Version ${draft.number}`}
+                    </p>
+                </div>
+                <div className="ml-auto">
+                    <PreviewWidthPicker value={device} onChange={setDevice} />
+                </div>
+            </header>
+
+            <LockBanner
+                className="m-3 mb-0"
+                holder={watched.holder}
+                noun="page"
+                waiting={watched.waiting}
+                asking={watched.asking}
+                onAsk={() => void watched.ask()}
+                onStart={watched.startEditing}
+            />
+
+            <main className="min-w-0 flex-1 overflow-y-auto bg-muted/60 p-3 sm:p-8">
+                {content.blocks.length === 0 ? (
+                    <div className="mx-auto max-w-md rounded-xl border border-dashed bg-surface px-6 py-16 text-center text-sm text-muted-foreground">
+                        This page has no blocks yet.
+                    </div>
+                ) : (
+                    <BlockPreview blocks={content.blocks} width={device} scope={scope} />
+                )}
+            </main>
+        </div>
     );
 }
 

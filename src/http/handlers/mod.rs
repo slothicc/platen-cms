@@ -1,7 +1,10 @@
 pub mod collection_records;
 pub mod collections;
 pub mod dashboard;
+pub mod document_locks;
+pub mod heartbeats;
 pub mod home;
+pub mod lock_requests;
 pub mod media;
 pub mod media_search;
 pub mod new_passwords;
@@ -11,5 +14,6 @@ pub mod pages;
 pub mod password_reset_links;
 pub mod profile;
 pub mod profile_password;
+pub mod record_working_copies;
 pub mod sessions;
 pub mod users;

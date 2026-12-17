@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::actions::locking;
 use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
 use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
@@ -97,13 +98,16 @@ async fn insert(author: &User, new: NewDocument, collection: Option<&Collection>
     .await
 }
 
-/// Keeps an editor's unsaved content. It does not create a revision.
+/// Keeps an editor's unsaved content. It does not create a revision. Only the document's editor may write
+/// to it, and each autosave keeps their lock alive.
 pub async fn autosave(
     document: &Document,
     editor: &User,
     base_revision_id: u64,
     content: Value,
 ) -> laravel::Result<WorkingCopy> {
+    locking::acquire(document, editor).await?;
+
     if document.draft_revision_id != Some(base_revision_id) {
         return Err(StaleRevision.into());
     }
@@ -123,7 +127,21 @@ pub async fn autosave(
 
 /// Saves `content` as the document's next revision and clears the working copy it came from.
 /// Returns `None` when the content matches the current draft, so no empty revision is written.
+/// Like autosaving, it needs the document's lock.
 pub async fn commit_revision(
+    document: &Document,
+    author: &User,
+    base_revision_id: u64,
+    content: Value,
+    message: Option<String>,
+) -> laravel::Result<Option<Revision>> {
+    locking::acquire(document, author).await?;
+
+    commit(document, author, base_revision_id, content, message).await
+}
+
+/// Commits a revision without taking the lock, for the lock's own bookkeeping, which already holds it.
+pub(crate) async fn commit(
     document: &Document,
     author: &User,
     base_revision_id: u64,
