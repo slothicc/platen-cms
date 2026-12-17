@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 json-patch = "5.0.0"
 jsonschema = { version = "0.66.0", default-features = false }
 laravel-rust = { version = "0.2", features = ["database-postgres", "redis", "sqs"] }

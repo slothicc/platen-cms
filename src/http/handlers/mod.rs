@@ -2,6 +2,8 @@ pub mod collection_records;
 pub mod collections;
 pub mod dashboard;
 pub mod home;
+pub mod media;
+pub mod media_search;
 pub mod new_passwords;
 pub mod page_revisions;
 pub mod page_working_copies;

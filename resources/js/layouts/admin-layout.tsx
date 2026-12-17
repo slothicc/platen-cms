@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { FileText, LayoutDashboard, Library, type LucideIcon, Menu, Users, X } from 'lucide-react';
+import { FileText, Images, LayoutDashboard, Library, type LucideIcon, Menu, Users, X } from 'lucide-react';
 import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { pagesHandle } from '@/collections/schema';
 import { AppLogo } from '@/components/app-logo';
 import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { UserMenu } from '@/components/user-menu';
 import { cn } from '@/lib/utils';
 import type { NavCollection, SharedProps } from '@/types';
@@ -52,6 +53,7 @@ function navigation(collections: NavCollection[]): NavSection[] {
                         iconName: collection.icon,
                         visible: (auth) => auth.can.viewPages,
                     })),
+                { label: 'Media', href: '/admin/media', icon: Images, visible: (auth) => auth.can.viewPages },
             ],
         },
         {
@@ -75,40 +77,42 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
 
     return (
-        <div className="min-h-screen bg-background">
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r bg-sidebar lg:block">
-                <Sidebar />
-            </aside>
+        <TooltipProvider>
+            <div className="min-h-screen bg-background">
+                <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r bg-sidebar lg:block">
+                    <Sidebar />
+                </aside>
 
-            <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
-                <div className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-surface/85 px-4 backdrop-blur lg:hidden">
-                    <Dialog.Trigger className="-ml-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-                        <Menu className="size-5" />
-                        <span className="sr-only">Open navigation</span>
-                    </Dialog.Trigger>
-                    <Link href="/admin">
-                        <AppLogo />
-                    </Link>
+                <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+                    <div className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-surface/85 px-4 backdrop-blur lg:hidden">
+                        <Dialog.Trigger className="-ml-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                            <Menu className="size-5" />
+                            <span className="sr-only">Open navigation</span>
+                        </Dialog.Trigger>
+                        <Link href="/admin">
+                            <AppLogo />
+                        </Link>
+                    </div>
+                    <Dialog.Portal>
+                        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40 lg:hidden" />
+                        <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] animate-sheet-in border-r bg-sidebar shadow-2xl lg:hidden">
+                            <Dialog.Title className="sr-only">Navigation</Dialog.Title>
+                            <Dialog.Close className="absolute top-4 right-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+                                <X className="size-4" />
+                                <span className="sr-only">Close navigation</span>
+                            </Dialog.Close>
+                            <Sidebar />
+                        </Dialog.Content>
+                    </Dialog.Portal>
+                </Dialog.Root>
+
+                <div className="lg:pl-64">
+                    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
                 </div>
-                <Dialog.Portal>
-                    <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/40 lg:hidden" />
-                    <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] animate-sheet-in border-r bg-sidebar shadow-2xl lg:hidden">
-                        <Dialog.Title className="sr-only">Navigation</Dialog.Title>
-                        <Dialog.Close className="absolute top-4 right-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
-                            <X className="size-4" />
-                            <span className="sr-only">Close navigation</span>
-                        </Dialog.Close>
-                        <Sidebar />
-                    </Dialog.Content>
-                </Dialog.Portal>
-            </Dialog.Root>
 
-            <div className="lg:pl-64">
-                <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+                <Toaster />
             </div>
-
-            <Toaster />
-        </div>
+        </TooltipProvider>
     );
 }
 

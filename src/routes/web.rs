@@ -1,11 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::http::middleware::{LimitUploads, PreventRequestForgery};
 use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
-    collection_records, collections, dashboard, home, new_passwords, page_revisions, page_working_copies, pages,
-    password_reset_links, profile, profile_password, sessions, users,
+    collection_records, collections, dashboard, home, media, media_search, new_passwords, page_revisions,
+    page_working_copies, pages, password_reset_links, profile, profile_password, sessions, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -52,6 +52,13 @@ pub fn routes(route: &mut Router) {
                     collection_records::update,
                 );
             });
+            route.get("/media", media::index);
+            route.get("/media/search", media_search::index);
+            // Uploads may be up to 50 MB, above the default limit for a form...
+            route.post("/media", media::store).middleware(LimitUploads::megabytes(52));
+            route.put("/media/{media}", media::update);
+            route.delete("/media/{media}", media::destroy);
+
             resource!(users).except([Action::Show]);
             route.get("/profile", profile::edit);
             route.put("/profile", profile::update);
