@@ -741,53 +741,6 @@
       }
     },
     {
-      "type": "repeat",
-      "name": "Repeat",
-      "description": "Renders its children once per record of a collection, laid out in a grid. Set the block's \"binding\" to { \"source\": \"collection:{handle}\", \"filter\": { \"field\": value }, \"sort\": \"field\" or \"-field\", \"limit\": n }. Any prop of a block inside can take its value from the record with { \"$bind\": \"record.field\" }; record.title, record.slug and record.url work for every collection, and a group field is reached as record.group.field.",
-      "category": "layout",
-      "version": 1,
-      "interactive": false,
-      "accepts": {
-        "children": true,
-        "bindings": true,
-        "effects": false
-      },
-      "variants": [],
-      "props": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "columns": {
-            "default": 3,
-            "description": "Records side by side from the md breakpoint up.",
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 6
-          },
-          "gap": {
-            "default": "md",
-            "type": "string",
-            "enum": [
-              "none",
-              "xs",
-              "sm",
-              "md",
-              "lg",
-              "xl",
-              "section"
-            ]
-          },
-          "empty": {
-            "title": "When nothing matches",
-            "description": "Shown on the site when no records match.",
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    {
       "type": "spacer",
       "name": "Spacer",
       "description": "Empty vertical space from the spacing scale. Prefer a stack gap when spacing items evenly.",

@@ -3,7 +3,7 @@ import { ArrowUpLeft, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { isBound } from '@/blocks/binding';
-import type { BlockNode, PreparedBlock } from '@/blocks/document';
+import type { BindingScope, BlockNode, PreparedBlock } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
 import { BlockPreview, type PreviewWidth } from '@/components/block-preview';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -33,6 +33,8 @@ type CanvasProps = {
     onDuplicate: (id: string) => void;
     onRemove: (id: string) => void;
     onFrameKeyDown: (event: KeyboardEvent) => void;
+    /** The page as the record its bound props show. */
+    scope: BindingScope;
     after?: ReactNode;
 };
 
@@ -167,7 +169,7 @@ export function Canvas(props: CanvasProps) {
 
     const override = useCallback(
         (block: PreparedBlock) => {
-            if (!doc || !editing || block.id !== editing.id || block.problem || block.copy) return undefined;
+            if (!doc || !editing || block.id !== editing.id || block.problem) return undefined;
             const inline = block.definition?.inline;
             if (!inline) return undefined;
             const value = (block.props as Record<string, unknown>)[inline.prop];
@@ -256,6 +258,7 @@ export function Canvas(props: CanvasProps) {
                 onFrame={setDoc}
                 frameCss={frameCss}
                 overlay={overlay}
+                scope={props.scope}
             />
             {props.after}
         </>

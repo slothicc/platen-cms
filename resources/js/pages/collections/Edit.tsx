@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { CollectionForm, type CollectionValues } from '@/collections/collection-form';
+import { pagesHandle, recordsUrl } from '@/collections/schema';
 import type { RelationTarget } from '@/collections/schema-builder';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ type Props = {
 export default function EditCollection({ collection, collections, records, can }: Props) {
     const [removing, setRemoving] = useState(false);
     const url = `/admin/collections/${collection.handle}`;
+    const pages = collection.handle === pagesHandle;
+    const noun = (count: number) => (pages ? 'page' : 'record') + (count === 1 ? '' : 's');
 
     return (
         <>
@@ -34,8 +37,8 @@ export default function EditCollection({ collection, collections, records, can }
                         title={collection.name}
                         description={
                             records > 0
-                                ? `Changing fields doesn't rewrite the ${records} existing ${records === 1 ? 'record' : 'records'}: each one picks up the new fields when it's next edited.`
-                                : 'The fields each record in this collection has.'
+                                ? `Changing fields doesn't rewrite the ${records} existing ${noun(records)}: each one picks up the new fields when it's next edited.`
+                                : `The fields each ${noun(1)} in this collection has.`
                         }
                         back={{ href: '/admin/collections', label: 'Collections' }}
                         actions={
@@ -61,7 +64,7 @@ export default function EditCollection({ collection, collections, records, can }
                                     />
                                 )}
                                 <Button asChild variant="outline">
-                                    <Link href={`${url}/records`}>View records</Link>
+                                    <Link href={recordsUrl(collection.handle)}>View {noun(2)}</Link>
                                 </Button>
                                 <Button type="submit" disabled={processing || !isDirty}>
                                     {processing ? 'Saving…' : 'Save fields'}

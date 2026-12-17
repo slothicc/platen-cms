@@ -11,7 +11,6 @@ import Heading from './heading/Block';
 import Icon from './icon/Block';
 import Layer from './layer/Block';
 import Media from './media/Block';
-import Repeat from './repeat/Block';
 import Section from './section/Block';
 import Shape from './shape/Block';
 import Spacer from './spacer/Block';
@@ -26,7 +25,6 @@ const components: Record<string, ComponentType<BlockComponentProps<any>>> = {
     stack: Stack,
     grid: Grid,
     layer: Layer,
-    repeat: Repeat,
     spacer: Spacer,
     divider: Divider,
     heading: Heading,
@@ -46,7 +44,7 @@ export function blockComponent(type: string) {
 }
 
 export function BlockTree({ blocks, override }: { blocks: PreparedBlock[]; override?: BlockOverride }) {
-    return blocks.map((block) => <RenderBlock key={block.key ?? block.id} block={block} override={override} />);
+    return blocks.map((block) => <RenderBlock key={block.id} block={block} override={override} />);
 }
 
 function RenderBlock({ block, override }: { block: PreparedBlock; override?: BlockOverride }) {

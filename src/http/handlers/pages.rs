@@ -6,8 +6,9 @@ use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde_json::json;
 
 use crate::actions::content::{self, NewDocument};
+use crate::collections;
 use crate::http::toast;
-use crate::models::{Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy};
+use crate::models::{Collection, Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy};
 
 #[laravel::input]
 pub struct NewPage {
@@ -165,12 +166,16 @@ pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> l
         .map(|page| json!({ "id": page.id, "title": page.title, "slug": page.slug }))
         .collect();
 
+    // The fields every page has, from the Pages collection, and what their relations can point at.
+    let fields = Collection::pages().await?.schema.fields;
+    let relations = collections::relation_options(&fields).await?;
+
     let draft = json!({ "id": draft.id, "number": draft.number, "content": draft.content });
     let can = json!({ "design": user.can(DocumentPolicy::design, ()).await? });
 
     Ok(inertia::render(
         "pages/Edit",
-        props! { page, draft, workingCopy => working_copy, pages, can },
+        props! { page, draft, workingCopy => working_copy, pages, fields, relations, can },
     ))
 }
 

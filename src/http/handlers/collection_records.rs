@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -10,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::actions::content::{self, StaleRevision};
 use crate::blocks::InvalidContent;
-use crate::collections::{Field, FieldKind, RECORD_SCHEMA_VERSION};
+use crate::collections::{self, RECORD_SCHEMA_VERSION};
 use crate::http::{content_errors, raw_json, toast};
 use crate::models::{Collection, CollectionPolicy, Document, DocumentKind, DocumentPolicy, Revision, User};
 
@@ -52,6 +50,8 @@ pub struct RecordChanges {
 
 pub async fn index(Authenticated(user): Authenticated<User>, collection: Collection) -> laravel::Result<Page> {
     user.authorize(DocumentPolicy::view_any, ()).await?;
+    // Pages are edited in the page editor, not as records...
+    laravel::abort_if(collection.holds_pages(), 404)?;
 
     let records = Document::query()
         .filter(Document::collection_id.eq(collection.id))
@@ -73,6 +73,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, collection: Collect
 
 pub async fn create(Authenticated(user): Authenticated<User>, collection: Collection) -> laravel::Result<Page> {
     user.authorize(DocumentPolicy::create, ()).await?;
+    laravel::abort_if(collection.holds_pages(), 404)?;
 
     Ok(inertia::render(
         "collections/records/Create",
@@ -85,6 +86,7 @@ pub async fn store(
     collection: Collection,
     Valid(input): Valid<NewRecord>,
 ) -> laravel::Result<Redirect> {
+    laravel::abort_if(collection.holds_pages(), 404)?;
     let record = content::create_record(&user, &collection, input.title, input.slug).await?;
 
     toast::success(format!("{} has been created.", record.title))?;
@@ -103,7 +105,7 @@ pub async fn edit(
     let fields = draft.content.get("fields").cloned().unwrap_or_else(|| json!({}));
     let draft = json!({ "id": draft.id, "number": draft.number, "fields": fields, "createdAt": draft.created_at });
 
-    let relations = relation_options(&collection.schema.fields).await?;
+    let relations = collections::relation_options(&collection.schema.fields).await?;
     let history = content::history(&record).await?;
     let pages: Vec<_> = Document::query()
         .filter(Document::kind.eq(DocumentKind::Page))
@@ -211,41 +213,5 @@ async fn check_identity(collection: &Collection, record: &Document, title: &str,
     match errors.is_empty() {
         true => Ok(()),
         false => Err(errors.into()),
-    }
-}
-
-/// The records each relation field can point at, keyed by collection handle.
-async fn relation_options(fields: &[Field]) -> laravel::Result<BTreeMap<String, Vec<Value>>> {
-    let mut targets = Vec::new();
-    collect_targets(fields, &mut targets);
-
-    let mut options = BTreeMap::new();
-    for handle in targets {
-        let Some(target) = Collection::first_where(Collection::handle.eq(&handle)).await? else {
-            continue;
-        };
-        let records = Document::query()
-            .filter(Document::collection_id.eq(target.id) & Document::kind.eq(DocumentKind::Record))
-            .order_by(Document::title)
-            .get()
-            .await?
-            .into_iter()
-            .map(|record| json!({ "id": record.id, "title": record.title }))
-            .collect();
-        options.insert(handle, records);
-    }
-
-    Ok(options)
-}
-
-fn collect_targets(fields: &[Field], targets: &mut Vec<String>) {
-    for field in fields {
-        match &field.kind {
-            FieldKind::Relation { collection, .. } if !targets.contains(collection) => {
-                targets.push(collection.clone());
-            }
-            FieldKind::Repeater { fields, .. } | FieldKind::Group { fields } => collect_targets(fields, targets),
-            _ => {}
-        }
     }
 }

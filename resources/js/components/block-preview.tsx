@@ -2,12 +2,10 @@ import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { boundHandles } from '@/blocks/binding';
-import { prepareBlocks } from '@/blocks/document';
+import { type BindingScope, prepareBlocks } from '@/blocks/document';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
 import { baseCss, tokensCss } from '@/blocks/tokens';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useBindingData } from '@/lib/binding-data';
 
 const frameDocument =
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -53,6 +51,8 @@ type BlockPreviewProps = {
     frameCss?: string;
     /** For the editor: drawn over the frame, in the frame's coordinates (the frame never scrolls itself). */
     overlay?: ReactNode;
+    /** The record bound props show values from, such as the page being previewed. */
+    scope?: BindingScope;
 };
 
 /**
@@ -66,13 +66,12 @@ export function BlockPreview({
     onFrame,
     frameCss = '',
     overlay,
+    scope,
 }: BlockPreviewProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
-    const handles = useMemo(() => boundHandles(blocks), [blocks]);
-    const data = useBindingData(handles);
-    const prepared = useMemo(() => prepareBlocks(blocks, undefined, data), [blocks, data]);
+    const prepared = useMemo(() => prepareBlocks(blocks, undefined, scope), [blocks, scope]);
 
     useEffect(() => {
         if (!body) {

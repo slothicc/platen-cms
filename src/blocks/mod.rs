@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 use serde::Deserialize;
 
-pub use validate::{Bindings, ContentError, InvalidContent, PropBinding, RepeatBinding, validate};
+pub use validate::{ContentError, InvalidContent, PropBinding, validate};
 
 /// The version of the content format that new revisions are written in.
 pub const SCHEMA_VERSION: i32 = 1;
@@ -28,7 +28,7 @@ pub fn registry() -> &'static Registry {
 
 /// The parts of a block document that only designers may change: the template, and each block's
 /// place, type, variant, style, effects, binding and bound props. Content-mode edits change the other
-/// props and meta only.
+/// props, meta and fields only.
 pub fn layout(content: &serde_json::Value) -> serde_json::Value {
     fn without_props(blocks: Option<&serde_json::Value>) -> serde_json::Value {
         let blocks = blocks

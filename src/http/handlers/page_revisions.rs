@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::actions::content::{self, StaleRevision};
 use crate::blocks::InvalidContent;
 use crate::http::{content_errors, handlers::pages, raw_json, toast};
-use crate::models::{AuthorType, Document, DocumentKind, DocumentPolicy, Revision, User};
+use crate::models::{AuthorType, Collection, Document, DocumentKind, DocumentPolicy, Revision, User};
 
 #[derive(Deserialize)]
 pub struct NewRevision {
@@ -77,8 +77,11 @@ pub async fn show(
         AuthorType::Agent => None,
     };
 
+    // For the preview: the names of the page's fields, shown where bound props have no value.
+    let fields = Collection::pages().await?.schema.fields;
+
     Ok(inertia::render(
         "pages/revisions/Show",
-        props! { page, revision, author, changes },
+        props! { page, revision, author, changes, fields },
     ))
 }

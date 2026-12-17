@@ -4,16 +4,18 @@
 
 mod validate;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
 
 use laravel::db;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::blocks::{ContentError, InvalidContent};
+use crate::models::{Collection, Document, DocumentKind};
 
-pub use validate::{RecordReference, validate};
+pub use validate::{RecordReference, validate, validate_fields};
 
 /// The version of the record content format that new revisions are written in.
 pub const RECORD_SCHEMA_VERSION: i32 = 1;
@@ -157,12 +159,6 @@ impl Schema {
         Ok(())
     }
 
-    /// Whether `handle` names a top-level field, or a property every record has, that repeats can filter
-    /// and sort by.
-    pub fn sortable(&self, handle: &str) -> bool {
-        RECORD_PROPERTIES.contains(&handle) || self.fields.iter().any(|field| field.handle == handle)
-    }
-
     /// A record with every field empty, for a new record's first revision.
     pub fn blank_record() -> serde_json::Value {
         serde_json::json!({ "schema_version": RECORD_SCHEMA_VERSION, "fields": {} })
@@ -268,6 +264,42 @@ fn check_fields(fields: &[Field], path: &str, depth: usize, collections: &[Strin
             });
         } else {
             check_fields(children, &format!("{at}/fields"), depth + 1, collections, errors);
+        }
+    }
+}
+
+/// The records each relation field can point at, keyed by collection handle, for the forms that fill them in.
+pub async fn relation_options(fields: &[Field]) -> laravel::Result<BTreeMap<String, Vec<Value>>> {
+    let mut targets = Vec::new();
+    collect_targets(fields, &mut targets);
+
+    let mut options = BTreeMap::new();
+    for handle in targets {
+        let Some(target) = Collection::first_where(Collection::handle.eq(&handle)).await? else {
+            continue;
+        };
+        let records = Document::query()
+            .filter(Document::collection_id.eq(target.id) & Document::kind.eq(DocumentKind::Record))
+            .order_by(Document::title)
+            .get()
+            .await?
+            .into_iter()
+            .map(|record| json!({ "id": record.id, "title": record.title }))
+            .collect();
+        options.insert(handle, records);
+    }
+
+    Ok(options)
+}
+
+fn collect_targets(fields: &[Field], targets: &mut Vec<String>) {
+    for field in fields {
+        match &field.kind {
+            FieldKind::Relation { collection, .. } if !targets.contains(collection) => {
+                targets.push(collection.clone());
+            }
+            FieldKind::Repeater { fields, .. } | FieldKind::Group { fields } => collect_targets(fields, targets),
+            _ => {}
         }
     }
 }

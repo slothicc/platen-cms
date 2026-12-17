@@ -4,6 +4,7 @@ import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { pagesHandle } from '@/collections/schema';
 import { AppLogo } from '@/components/app-logo';
 import { Toaster } from '@/components/ui/toaster';
 import { UserMenu } from '@/components/user-menu';
@@ -26,6 +27,8 @@ type NavSection = {
 
 /** The admin's sections. Each collection also gets an entry under Content. */
 function navigation(collections: NavCollection[]): NavSection[] {
+    const pages = collections.find((collection) => collection.handle === pagesHandle);
+
     return [
         {
             items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
@@ -33,14 +36,22 @@ function navigation(collections: NavCollection[]): NavSection[] {
         {
             label: 'Content',
             items: [
-                { label: 'Pages', href: '/admin/pages', icon: FileText, visible: (auth) => auth.can.viewPages },
-                ...collections.map<NavItem>((collection) => ({
-                    label: collection.name,
-                    href: `/admin/collections/${collection.handle}/records`,
-                    icon: Library,
-                    iconName: collection.icon,
+                {
+                    label: 'Pages',
+                    href: '/admin/pages',
+                    icon: FileText,
+                    iconName: pages?.icon,
                     visible: (auth) => auth.can.viewPages,
-                })),
+                },
+                ...collections
+                    .filter((collection) => collection !== pages)
+                    .map<NavItem>((collection) => ({
+                        label: collection.name,
+                        href: `/admin/collections/${collection.handle}/records`,
+                        icon: Library,
+                        iconName: collection.icon,
+                        visible: (auth) => auth.can.viewPages,
+                    })),
             ],
         },
         {

@@ -1,6 +1,6 @@
 import { DatabaseZap, Unlink } from 'lucide-react';
 
-import { type BoundValue, type CollectionData, fieldLabel } from '@/blocks/binding';
+import { type BoundValue, type DataField, fieldLabel } from '@/blocks/binding';
 import { Button } from '@/components/ui/button';
 import { Field as FormField } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -9,21 +9,20 @@ import { Tooltip } from '@/components/ui/tooltip';
 import type { BindOption } from './bindings';
 import type { Field } from './fields';
 
-/** Where a block's props can take record values from: the collection of the repeat around it. */
+/** Where a block's props can take values from: the page's own fields, besides its title and address. */
 export type BindingContext = {
-    /** Missing while it loads, or when the repeat has no collection yet. */
-    collection: CollectionData['collection'] | undefined;
+    fields: DataField[];
     /** Binding is part of the layout, so only designers change it. */
     editable: boolean;
 };
 
 export function BindButton({ onBind }: { onBind: () => void }) {
     return (
-        <Tooltip label="Use a value from each record" side="left">
+        <Tooltip label="Use a value from the page's fields" side="left">
             <button
                 type="button"
                 onClick={onBind}
-                aria-label="Use a value from each record"
+                aria-label="Use a value from the page's fields"
                 className="-my-1 flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
                 <DatabaseZap className="size-3.5" />
@@ -32,7 +31,7 @@ export function BindButton({ onBind }: { onBind: () => void }) {
     );
 }
 
-/** A prop that shows a record value: which one, and a way back to typing the value in. */
+/** A prop that shows a page value: which one, and a way back to typing the value in. */
 export function BoundControl({
     field,
     value,
@@ -51,13 +50,8 @@ export function BoundControl({
     const known = options.some((option) => option.path === value.$bind);
     // Text props start from the field's name, so a required prop doesn't turn invalid on the spot...
     const typed =
-        field.kind === 'text' || field.kind === 'textarea'
-            ? fieldLabel(binding?.collection?.fields, value.$bind)
-            : undefined;
-    const name = binding?.collection?.singularName.toLowerCase() ?? 'record';
-    const hint = binding
-        ? `Each ${name}'s value shows here.`
-        : 'This block needs to be inside a Repeat block to show record values.';
+        field.kind === 'text' || field.kind === 'textarea' ? fieldLabel(binding?.fields, value.$bind) : undefined;
+    const hint = known ? "Shows this page's value." : undefined;
 
     return (
         <FormField label={field.label} hint={hint} error={error}>
@@ -74,7 +68,7 @@ export function BoundControl({
                             >
                                 {!known && (
                                     <option value={value.$bind}>
-                                        {fieldLabel(binding.collection?.fields, value.$bind)} (not a field here)
+                                        {fieldLabel(binding.fields, value.$bind)} (not a page field)
                                     </option>
                                 )}
                                 {options.map((option) => (
@@ -88,7 +82,7 @@ export function BoundControl({
                                 id={control.id}
                                 className="flex h-9 items-center rounded-lg border bg-muted/40 pr-3 pl-9 text-sm"
                             >
-                                {fieldLabel(binding?.collection?.fields, value.$bind)}
+                                {fieldLabel(binding?.fields, value.$bind)}
                             </p>
                         )}
                     </div>

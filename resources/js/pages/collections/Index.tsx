@@ -3,6 +3,8 @@ import { Library, Pencil, Plus } from 'lucide-react';
 import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import type { ReactNode } from 'react';
 
+import { pagesHandle, recordsUrl } from '@/collections/schema';
+
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,7 +41,7 @@ export default function CollectionsIndex({ collections }: { collections: Collect
             <Head title="Collections" />
             <PageHeader
                 title="Collections"
-                description="Content types beyond pages, such as posts, team members or events, and the fields their records have."
+                description="Content types, such as posts, team members or events, and the fields their records have. Pages holds the fields every page has."
                 actions={create}
             />
 
@@ -79,7 +81,7 @@ export default function CollectionsIndex({ collections }: { collections: Collect
                                             <div className="min-w-0">
                                                 <p className="flex items-center gap-2 font-medium">
                                                     <Link
-                                                        href={`/admin/collections/${collection.handle}/records`}
+                                                        href={recordsUrl(collection.handle)}
                                                         className="truncate hover:underline"
                                                     >
                                                         {collection.name}
@@ -96,7 +98,10 @@ export default function CollectionsIndex({ collections }: { collections: Collect
                                         {plural(collection.fields, 'field')}
                                     </TableCell>
                                     <TableCell className="hidden text-muted-foreground sm:table-cell">
-                                        {plural(collection.records, 'record')}
+                                        {plural(
+                                            collection.records,
+                                            collection.handle === pagesHandle ? 'page' : 'record',
+                                        )}
                                     </TableCell>
                                     <TableCell className="hidden text-muted-foreground md:table-cell">
                                         {formatDate(collection.updatedAt)}

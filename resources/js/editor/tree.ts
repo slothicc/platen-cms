@@ -6,6 +6,8 @@ export type PageContent = {
     schema_version: number;
     template: string;
     meta: Record<string, unknown>;
+    /** Values for the fields the Pages collection gives every page. */
+    fields?: Record<string, unknown>;
     blocks: BlockNode[];
 };
 
@@ -224,7 +226,7 @@ export function withoutEmptyStyles(blocks: BlockNode[]): BlockNode[] {
 }
 
 /** Sets an optional field on a block, or removes it when `value` is `undefined`. */
-export function withField<Key extends 'variant' | 'anchor' | 'style' | 'binding'>(
+export function withField<Key extends 'variant' | 'anchor' | 'style'>(
     block: BlockNode,
     key: Key,
     value: BlockNode[Key],

@@ -31,7 +31,7 @@ type PropsFormProps = {
     onChange: (values: Values, key: string) => void;
     /** Prefix for change keys, to tell apart the same field on different blocks. */
     scope: string;
-    /** For blocks inside a repeat: the record values props can show instead of typed ones. */
+    /** The page values props can show instead of typed ones. */
     binding?: BindingContext;
 };
 
@@ -51,10 +51,7 @@ export function PropsForm({ fields, values, errors, onChange, scope, binding }: 
         <div className="grid gap-4">
             {fields.map((field) => {
                 const value = values[field.name];
-                const options =
-                    binding?.collection && bindable(field.kind)
-                        ? bindOptions(binding.collection.fields, field.kind)
-                        : [];
+                const options = binding && bindable(field.kind) ? bindOptions(binding.fields, field.kind) : [];
 
                 if (isBound(value)) {
                     return (

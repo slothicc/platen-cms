@@ -1,7 +1,9 @@
 import { Head } from '@inertiajs/react';
 import { History, LayoutTemplate } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
+import { pageRecord } from '@/blocks/binding';
+import type { SchemaField } from '@/collections/schema';
 import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +19,7 @@ type Props = {
     revision: Revision;
     author: string | null;
     changes: PatchOperation[] | null;
+    fields: SchemaField[];
 };
 
 const operations: Record<
@@ -47,9 +50,13 @@ function readablePath(pointer: string) {
         );
 }
 
-export default function ShowRevision({ page, revision, author, changes }: Props) {
+export default function ShowRevision({ page, revision, author, changes, fields }: Props) {
     const [width, setWidth] = useState<PreviewWidth>('desktop');
     const blocks = (revision.content as { blocks?: unknown[] } | null)?.blocks ?? [];
+    const scope = useMemo(
+        () => ({ record: pageRecord(page, revision.content), fields }),
+        [page, revision.content, fields],
+    );
 
     return (
         <>
@@ -76,7 +83,7 @@ export default function ShowRevision({ page, revision, author, changes }: Props)
                     </CardHeader>
                     {blocks.length > 0 ? (
                         <div className="bg-muted/40 p-4 sm:p-6">
-                            <BlockPreview blocks={blocks} width={width} />
+                            <BlockPreview blocks={blocks} width={width} scope={scope} />
                         </div>
                     ) : (
                         <EmptyState

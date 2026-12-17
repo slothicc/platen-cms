@@ -17,7 +17,10 @@ import {
 } from 'lucide-react';
 import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
-import { sourceHandle } from '@/blocks/binding';
+import { knownValues } from '@/collections/record-fields';
+import type { SchemaField } from '@/collections/schema';
+
+import { pageRecord } from '@/blocks/binding';
 import type { StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import { previewWidths, PreviewWidthPicker } from '@/components/block-preview';
@@ -34,10 +37,10 @@ import { Tooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { blockName } from '@/editor/block-meta';
 import { BlockLibrary } from '@/editor/block-library';
 import { BlockPicker } from '@/editor/block-picker';
-import { repeatAround } from '@/editor/bindings';
 import { Canvas, type Editing } from '@/editor/canvas';
 import { drag, type DragPayload } from '@/editor/drag';
 import { editorReducer, initialState } from '@/editor/history';
+import { RelationOptionsProvider, type RelationOptions } from '@/editor/form-controls';
 import { Inspector } from '@/editor/inspector';
 import { LinkTargetsProvider } from '@/editor/link-picker';
 import { anchorsIn, type LinkablePage } from '@/editor/links';
@@ -61,7 +64,6 @@ import {
     withoutEmptyStyles,
 } from '@/editor/tree';
 import { type SaveStatus, useAutosave } from '@/editor/use-autosave';
-import { useBindingData } from '@/lib/binding-data';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { PageDocument } from '@/types';
 
@@ -70,6 +72,9 @@ type Props = {
     draft: { id: number; number: number; content: PageContent };
     workingCopy: { content: PageContent; updatedAt: string; editor: string | null; mine: boolean } | null;
     pages: LinkablePage[];
+    /** The fields every page has, from the Pages collection. */
+    fields: SchemaField[];
+    relations: RelationOptions;
     can: { design: boolean };
 };
 
@@ -86,7 +91,7 @@ export default function EditPage(props: Props) {
 
 type ErrorList = { field: string; message: string }[];
 
-function Editor({ page, draft, workingCopy, pages, can }: Props) {
+function Editor({ page, draft, workingCopy, pages, fields, relations, can }: Props) {
     const [state, dispatch] = useReducer(editorReducer, workingCopy?.content ?? draft.content, initialState);
     const { content, selectedId } = state;
     const [device, setDevice] = useState<Device>('desktop');
@@ -105,10 +110,12 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
 
     const changed = useMemo(() => JSON.stringify(content) !== JSON.stringify(draft.content), [content, draft.content]);
     const selected = selectedId ? findBlock(content.blocks, selectedId) : null;
-    const repeat = selected ? repeatAround(content.blocks, selected.id) : null;
-    const repeatHandle = sourceHandle(repeat?.binding?.source);
-    const repeatData = useBindingData(repeatHandle ? [repeatHandle] : []);
-    const binding = repeat ? { collection: repeatData[repeatHandle ?? '']?.collection, editable: design } : undefined;
+    // Props can show the page's own values, and the canvas shows them as they're filled in...
+    const binding = useMemo(() => ({ fields, editable: design }), [fields, design]);
+    const scope = useMemo(
+        () => ({ record: pageRecord(page, { fields: content.fields }), fields }),
+        [page, content.fields, fields],
+    );
     const linkTargets = useMemo(
         () => ({ pages, anchors: anchorsIn(content.blocks), currentPageId: page.id }),
         [pages, content.blocks, page.id],
@@ -175,7 +182,11 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
     }, [selectedId]);
 
     const saveVersion = (message: string) => {
-        const submitted: PageContent = { ...content, blocks: withoutEmptyStyles(content.blocks) };
+        const submitted: PageContent = {
+            ...content,
+            fields: knownValues(fields, content.fields ?? {}),
+            blocks: withoutEmptyStyles(content.blocks),
+        };
         router.post(
             `/admin/pages/${page.id}/revisions`,
             { base_revision_id: draft.id, content: submitted as never, message },
@@ -228,7 +239,9 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
     }, []);
 
     const errorIds = new Set(Object.keys(errors.byBlock));
-    const pageErrors = errors.page.filter((error) => !error.field.startsWith('meta.') && error.field !== 'template');
+    const pageErrors = errors.page.filter(
+        (error) => !error.field.startsWith('meta.') && !error.field.startsWith('fields.') && error.field !== 'template',
+    );
 
     const outline = (
         <Outline
@@ -271,9 +284,6 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
                     key,
                 })
             }
-            onBinding={(binding) =>
-                change((blocks) => updateBlock(blocks, selected.id, (block) => withField(block, 'binding', binding)))
-            }
             binding={binding}
             device={device}
             onDevice={setDevice}
@@ -283,7 +293,11 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
             page={page}
             content={content}
             design={design}
+            fields={fields}
             errors={errors.page}
+            onFields={(values, key) =>
+                dispatch({ type: 'change', key, change: (current) => ({ ...current, fields: values }) })
+            }
             onTemplate={(template) => dispatch({ type: 'change', change: (current) => ({ ...current, template }) })}
             onMeta={(meta, key) => dispatch({ type: 'change', key, change: (current) => ({ ...current, meta }) })}
         />
@@ -291,210 +305,218 @@ function Editor({ page, draft, workingCopy, pages, can }: Props) {
 
     return (
         <LinkTargetsProvider value={linkTargets}>
-            <div className="flex h-dvh flex-col bg-background text-foreground">
-                <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-surface px-2 sm:px-3">
-                    <Tooltip label="Back to the page">
-                        <Button asChild variant="ghost" size="icon" aria-label="Back to the page">
-                            <Link href={`/admin/pages/${page.id}`}>
-                                <ArrowLeft />
-                            </Link>
-                        </Button>
-                    </Tooltip>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <h1 className="truncate text-sm font-semibold">{page.title}</h1>
-                            {!design && (
-                                <Tooltip label="Your role can change text and settings, but not the layout or styling.">
-                                    <Badge>Content mode</Badge>
-                                </Tooltip>
-                            )}
-                        </div>
-                        <SaveState
-                            status={autosave.status}
-                            changed={changed}
-                            draft={draft.number}
-                            onRetry={autosave.flush}
-                        />
-                    </div>
-
-                    <div className="ml-auto flex items-center gap-1">
-                        <PreviewWidthPicker value={device} onChange={setDevice} />
-                        <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
-                        <Tooltip label="Undo">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Undo"
-                                disabled={state.past.length === 0}
-                                onClick={() => dispatch({ type: 'undo' })}
-                            >
-                                <Undo2 />
+            <RelationOptionsProvider value={relations}>
+                <div className="flex h-dvh flex-col bg-background text-foreground">
+                    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-surface px-2 sm:px-3">
+                        <Tooltip label="Back to the page">
+                            <Button asChild variant="ghost" size="icon" aria-label="Back to the page">
+                                <Link href={`/admin/pages/${page.id}`}>
+                                    <ArrowLeft />
+                                </Link>
                             </Button>
                         </Tooltip>
-                        <Tooltip label="Redo">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Redo"
-                                disabled={state.future.length === 0}
-                                onClick={() => dispatch({ type: 'redo' })}
-                            >
-                                <Redo2 />
-                            </Button>
-                        </Tooltip>
-                        <Tooltip label="Page settings">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Page settings"
-                                className="hidden lg:inline-flex"
-                                onClick={() => select(null)}
-                            >
-                                <Settings2 />
-                            </Button>
-                        </Tooltip>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Show outline"
-                            className="lg:hidden"
-                            onClick={() => setPanel(panel === 'outline' ? null : 'outline')}
-                        >
-                            <PanelLeft />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Show settings"
-                            className="lg:hidden"
-                            onClick={() => setPanel(panel === 'inspector' ? null : 'inspector')}
-                        >
-                            <PanelRight />
-                        </Button>
-                        <SaveVersionDialog
-                            disabled={!changed || autosave.status === 'conflict'}
-                            saving={saving}
-                            onSave={saveVersion}
-                        />
-                    </div>
-                </header>
-
-                {workingCopy && !workingCopy.mine && (
-                    <Alert className="m-3 mb-0">
-                        {workingCopy.editor ?? 'Someone'} was editing this page and left unsaved changes,{' '}
-                        {formatDateTime(workingCopy.updatedAt)}. You're carrying on from them.
-                    </Alert>
-                )}
-                {autosave.status === 'conflict' && (
-                    <Alert tone="error" className="m-3 mb-0">
-                        Someone saved a newer version of this page while you were editing. Reload to carry on from it.
-                        <Button size="sm" variant="outline" className="ml-3" onClick={() => router.reload()}>
-                            <RefreshCw />
-                            Reload
-                        </Button>
-                    </Alert>
-                )}
-                {pageErrors.length > 0 && (
-                    <Alert tone="error" className="m-3 mb-0">
-                        {pageErrors.map((error) => error.message).join(' ')}
-                    </Alert>
-                )}
-
-                <div className="relative flex min-h-0 flex-1">
-                    <aside
-                        className={cn(
-                            'relative shrink-0 border-r bg-surface',
-                            panel === 'outline' ? 'absolute inset-y-0 left-0 z-20 shadow-xl' : 'hidden lg:block',
-                        )}
-                        style={{ width: outlinePanel.width }}
-                    >
-                        <Tabs defaultValue={design ? 'blocks' : 'outline'} className="flex h-full flex-col">
-                            <TabsList className="shrink-0">
-                                {design && (
-                                    <TabsTrigger value="blocks">
-                                        <LayoutGrid />
-                                        Blocks
-                                    </TabsTrigger>
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                                <h1 className="truncate text-sm font-semibold">{page.title}</h1>
+                                {!design && (
+                                    <Tooltip label="Your role can change text and settings, but not the layout or styling.">
+                                        <Badge>Content mode</Badge>
+                                    </Tooltip>
                                 )}
-                                <TabsTrigger value="outline">
-                                    <ListTree />
-                                    Outline
-                                </TabsTrigger>
-                            </TabsList>
-                            {design && (
-                                <TabsContent value="blocks" className="min-h-0 flex-1 overflow-y-auto">
-                                    <BlockLibrary onAdd={addBlock} />
-                                </TabsContent>
-                            )}
-                            <TabsContent value="outline" className="min-h-0 flex-1">
-                                {outline}
-                            </TabsContent>
-                        </Tabs>
-                        <ResizeHandle panel={outlinePanel} edge="right" label="Resize the blocks panel" />
-                    </aside>
-
-                    <main
-                        className="min-w-0 flex-1 overflow-y-auto bg-muted/60 p-3 sm:p-8"
-                        onClick={(event) => event.target === event.currentTarget && select(null)}
-                    >
-                        {content.blocks.length === 0 ? (
-                            <EmptyCanvas design={design} onAdd={() => setPicking('end')} onDrop={dropBlock} />
-                        ) : (
-                            <Canvas
-                                blocks={content.blocks}
-                                width={device}
-                                selectedId={selectedId}
-                                editing={editing}
-                                design={design}
-                                onSelect={select}
-                                onEdit={setEditing}
-                                onInlineChange={(id, prop, value) =>
-                                    change(
-                                        (blocks) =>
-                                            updateBlock(blocks, id, (block) => ({
-                                                ...block,
-                                                props: { ...(block.props as object), [prop]: value },
-                                            })),
-                                        { key: `${id}.${prop}` },
-                                    )
-                                }
-                                onDrop={dropBlock}
-                                onAdd={() => setPicking('selection')}
-                                onDuplicate={(id) => {
-                                    const copy = duplicateBlock(content.blocks, id);
-                                    change(() => copy.blocks, { select: copy.id });
-                                }}
-                                onRemove={removeSelected}
-                                onFrameKeyDown={(event) => shortcuts.current(event)}
-                                after={
-                                    design && (
-                                        <AddSection width={device} onAdd={() => setPicking('end')} onDrop={dropBlock} />
-                                    )
-                                }
+                            </div>
+                            <SaveState
+                                status={autosave.status}
+                                changed={changed}
+                                draft={draft.number}
+                                onRetry={autosave.flush}
                             />
-                        )}
-                    </main>
+                        </div>
 
-                    <aside
-                        className={cn(
-                            'relative shrink-0 border-l bg-surface',
-                            panel === 'inspector' ? 'absolute inset-y-0 right-0 z-20 shadow-xl' : 'hidden lg:block',
-                        )}
-                        style={{ width: settingsPanel.width }}
-                    >
-                        <div className="h-full overflow-y-auto">{inspector}</div>
-                        <ResizeHandle panel={settingsPanel} edge="left" label="Resize the settings panel" />
-                    </aside>
+                        <div className="ml-auto flex items-center gap-1">
+                            <PreviewWidthPicker value={device} onChange={setDevice} />
+                            <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+                            <Tooltip label="Undo">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Undo"
+                                    disabled={state.past.length === 0}
+                                    onClick={() => dispatch({ type: 'undo' })}
+                                >
+                                    <Undo2 />
+                                </Button>
+                            </Tooltip>
+                            <Tooltip label="Redo">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Redo"
+                                    disabled={state.future.length === 0}
+                                    onClick={() => dispatch({ type: 'redo' })}
+                                >
+                                    <Redo2 />
+                                </Button>
+                            </Tooltip>
+                            <Tooltip label="Page settings">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Page settings"
+                                    className="hidden lg:inline-flex"
+                                    onClick={() => select(null)}
+                                >
+                                    <Settings2 />
+                                </Button>
+                            </Tooltip>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Show outline"
+                                className="lg:hidden"
+                                onClick={() => setPanel(panel === 'outline' ? null : 'outline')}
+                            >
+                                <PanelLeft />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Show settings"
+                                className="lg:hidden"
+                                onClick={() => setPanel(panel === 'inspector' ? null : 'inspector')}
+                            >
+                                <PanelRight />
+                            </Button>
+                            <SaveVersionDialog
+                                disabled={!changed || autosave.status === 'conflict'}
+                                saving={saving}
+                                onSave={saveVersion}
+                            />
+                        </div>
+                    </header>
+
+                    {workingCopy && !workingCopy.mine && (
+                        <Alert className="m-3 mb-0">
+                            {workingCopy.editor ?? 'Someone'} was editing this page and left unsaved changes,{' '}
+                            {formatDateTime(workingCopy.updatedAt)}. You're carrying on from them.
+                        </Alert>
+                    )}
+                    {autosave.status === 'conflict' && (
+                        <Alert tone="error" className="m-3 mb-0">
+                            Someone saved a newer version of this page while you were editing. Reload to carry on from
+                            it.
+                            <Button size="sm" variant="outline" className="ml-3" onClick={() => router.reload()}>
+                                <RefreshCw />
+                                Reload
+                            </Button>
+                        </Alert>
+                    )}
+                    {pageErrors.length > 0 && (
+                        <Alert tone="error" className="m-3 mb-0">
+                            {pageErrors.map((error) => error.message).join(' ')}
+                        </Alert>
+                    )}
+
+                    <div className="relative flex min-h-0 flex-1">
+                        <aside
+                            className={cn(
+                                'relative shrink-0 border-r bg-surface',
+                                panel === 'outline' ? 'absolute inset-y-0 left-0 z-20 shadow-xl' : 'hidden lg:block',
+                            )}
+                            style={{ width: outlinePanel.width }}
+                        >
+                            <Tabs defaultValue={design ? 'blocks' : 'outline'} className="flex h-full flex-col">
+                                <TabsList className="shrink-0">
+                                    {design && (
+                                        <TabsTrigger value="blocks">
+                                            <LayoutGrid />
+                                            Blocks
+                                        </TabsTrigger>
+                                    )}
+                                    <TabsTrigger value="outline">
+                                        <ListTree />
+                                        Outline
+                                    </TabsTrigger>
+                                </TabsList>
+                                {design && (
+                                    <TabsContent value="blocks" className="min-h-0 flex-1 overflow-y-auto">
+                                        <BlockLibrary onAdd={addBlock} />
+                                    </TabsContent>
+                                )}
+                                <TabsContent value="outline" className="min-h-0 flex-1">
+                                    {outline}
+                                </TabsContent>
+                            </Tabs>
+                            <ResizeHandle panel={outlinePanel} edge="right" label="Resize the blocks panel" />
+                        </aside>
+
+                        <main
+                            className="min-w-0 flex-1 overflow-y-auto bg-muted/60 p-3 sm:p-8"
+                            onClick={(event) => event.target === event.currentTarget && select(null)}
+                        >
+                            {content.blocks.length === 0 ? (
+                                <EmptyCanvas design={design} onAdd={() => setPicking('end')} onDrop={dropBlock} />
+                            ) : (
+                                <Canvas
+                                    blocks={content.blocks}
+                                    width={device}
+                                    selectedId={selectedId}
+                                    editing={editing}
+                                    design={design}
+                                    onSelect={select}
+                                    onEdit={setEditing}
+                                    onInlineChange={(id, prop, value) =>
+                                        change(
+                                            (blocks) =>
+                                                updateBlock(blocks, id, (block) => ({
+                                                    ...block,
+                                                    props: { ...(block.props as object), [prop]: value },
+                                                })),
+                                            { key: `${id}.${prop}` },
+                                        )
+                                    }
+                                    onDrop={dropBlock}
+                                    onAdd={() => setPicking('selection')}
+                                    onDuplicate={(id) => {
+                                        const copy = duplicateBlock(content.blocks, id);
+                                        change(() => copy.blocks, { select: copy.id });
+                                    }}
+                                    onRemove={removeSelected}
+                                    onFrameKeyDown={(event) => shortcuts.current(event)}
+                                    scope={scope}
+                                    after={
+                                        design && (
+                                            <AddSection
+                                                width={device}
+                                                onAdd={() => setPicking('end')}
+                                                onDrop={dropBlock}
+                                            />
+                                        )
+                                    }
+                                />
+                            )}
+                        </main>
+
+                        <aside
+                            className={cn(
+                                'relative shrink-0 border-l bg-surface',
+                                panel === 'inspector' ? 'absolute inset-y-0 right-0 z-20 shadow-xl' : 'hidden lg:block',
+                            )}
+                            style={{ width: settingsPanel.width }}
+                        >
+                            <div className="h-full overflow-y-auto">{inspector}</div>
+                            <ResizeHandle panel={settingsPanel} edge="left" label="Resize the settings panel" />
+                        </aside>
+                    </div>
+
+                    <BlockPicker
+                        open={picking !== null}
+                        onOpenChange={(open) => setPicking(open ? 'selection' : null)}
+                        placement={insertion.label}
+                        allowed={(type) => canContain(insertion.parent?.type ?? null, type)}
+                        onPick={addBlock}
+                    />
                 </div>
-
-                <BlockPicker
-                    open={picking !== null}
-                    onOpenChange={(open) => setPicking(open ? 'selection' : null)}
-                    placement={insertion.label}
-                    allowed={(type) => canContain(insertion.parent?.type ?? null, type)}
-                    onPick={addBlock}
-                />
-            </div>
+            </RelationOptionsProvider>
         </LinkTargetsProvider>
     );
 }

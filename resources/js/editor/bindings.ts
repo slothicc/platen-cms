@@ -1,27 +1,6 @@
 import { type DataField, recordProperties } from '@/blocks/binding';
-import type { BlockNode } from '@/blocks/document';
-import { findBlock as findDefinition } from '@/blocks/registry';
 
 import type { Field } from './fields';
-
-/** The nearest block around `id` that repeats per record, whose records its props can bind to. */
-export function repeatAround(blocks: BlockNode[], id: string): BlockNode | null {
-    const search = (nodes: BlockNode[], around: BlockNode | null): BlockNode | null | undefined => {
-        for (const node of nodes) {
-            if (node.id === id) {
-                return around;
-            }
-            const inner = findDefinition(node.type)?.accepts?.bindings ? node : around;
-            const found = search(node.children ?? [], inner);
-            if (found !== undefined) {
-                return found;
-            }
-        }
-        return undefined;
-    };
-
-    return search(blocks, null) ?? null;
-}
 
 /** Record values each kind of prop can show. Others would fail the prop's schema. */
 const compatible: Partial<Record<Field['kind'], { types: string[]; own: string[] }>> = {

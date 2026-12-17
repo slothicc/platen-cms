@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use laravel::db::{self, col};
 use laravel::errors::Status;
 use laravel::model::{create, update};
@@ -8,8 +6,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::blocks::{self, Bindings, ContentError, InvalidContent, SCHEMA_VERSION};
-use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference, Schema};
+use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
+use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
 
 /// Raised when someone saved the document after the caller started from an older revision.
@@ -42,7 +40,7 @@ pub struct NewDocument {
 
 /// Creates a document together with its first revision, so every document always has a draft.
 pub async fn create_document(author: &User, new: NewDocument) -> laravel::Result<Document> {
-    validate(new.kind, None, &new.content).await?;
+    validate(new.kind, None, &new.content, false).await?;
 
     insert(author, new, None).await
 }
@@ -132,7 +130,7 @@ pub async fn commit_revision(
     content: Value,
     message: Option<String>,
 ) -> laravel::Result<Option<Revision>> {
-    validate(document.kind, document.collection_id, &content).await?;
+    validate(document.kind, document.collection_id, &content, true).await?;
 
     db::transaction(async |_| {
         let mut current = Document::query()
@@ -184,67 +182,66 @@ pub async fn commit_revision(
 }
 
 /// Every revision must be valid for its kind. Unsaved working copies may be mid-edit, so they aren't checked.
-async fn validate(kind: DocumentKind, collection_id: Option<u64>, content: &Value) -> laravel::Result<()> {
-    if kind.has_blocks() {
-        let bindings = blocks::validate(content)?;
-        check_bindings(bindings).await?;
-    } else if kind == DocumentKind::Record {
-        let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
-        let references = collections::validate(&collection.schema, content)?;
-        check_references(references).await?;
-    }
+/// Required page fields are enforced from the first saved version, so a page can start empty.
+async fn validate(
+    kind: DocumentKind,
+    collection_id: Option<u64>,
+    content: &Value,
+    required: bool,
+) -> laravel::Result<()> {
+    match kind {
+        DocumentKind::Page => validate_page(content, required).await,
+        DocumentKind::Record => {
+            let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
+            let references = collections::validate(&collection.schema, content)?;
+            check_references(references).await
+        }
+        kind if kind.has_blocks() => {
+            let mut errors: Vec<_> = blocks::validate(content)?
+                .into_iter()
+                .map(|binding| ContentError {
+                    path: binding.path,
+                    message: "can't show record values here: only pages have fields to bind to".into(),
+                })
+                .collect();
+            if content.get("fields").is_some() {
+                errors.push(ContentError {
+                    path: "/fields".into(),
+                    message: "is only for pages".into(),
+                });
+            }
 
-    Ok(())
+            match errors.is_empty() {
+                true => Ok(()),
+                false => Err(InvalidContent { errors }.into()),
+            }
+        }
+        _ => Ok(()),
+    }
 }
 
-/// Repeats must bind to collections that exist, and filter, sort and bind by fields those collections have.
-async fn check_bindings(bindings: Bindings) -> laravel::Result<()> {
-    let mut schemas: HashMap<String, Option<Schema>> = HashMap::new();
-    for repeat in &bindings.repeats {
-        if !schemas.contains_key(&repeat.collection) {
-            let collection = Collection::first_where(Collection::handle.eq(&repeat.collection)).await?;
-            schemas.insert(
-                repeat.collection.clone(),
-                collection.map(|collection| collection.schema),
-            );
-        }
-    }
+/// A page's blocks, its field values against the Pages collection's schema, and the props bound to them.
+async fn validate_page(content: &Value, required: bool) -> laravel::Result<()> {
+    let bindings = blocks::validate(content)?;
+    let schema = Collection::pages().await?.schema;
+    let fields = content.get("fields").cloned().unwrap_or_else(|| json!({}));
 
     let mut errors = Vec::new();
-    let mut add = |path: String, message: String| errors.push(ContentError { path, message });
-
-    for repeat in &bindings.repeats {
-        let Some(Some(schema)) = schemas.get(&repeat.collection) else {
-            add(
-                format!("{}/source", repeat.path),
-                format!("names `{}`, which isn't a collection", repeat.collection),
-            );
-            continue;
-        };
-        for field in repeat.filter.iter().filter(|field| !schema.sortable(field)) {
-            add(
-                format!("{}/filter/{field}", repeat.path),
-                format!("isn't a field of the {} collection", repeat.collection),
-            );
-        }
-        if let Some(sort) = repeat.sort.as_ref().filter(|sort| !schema.sortable(sort)) {
-            add(
-                format!("{}/sort", repeat.path),
-                format!("`{sort}` isn't a field of the {} collection", repeat.collection),
-            );
-        }
-    }
-
-    for prop in &bindings.props {
-        if let Some(Some(schema)) = schemas.get(&prop.collection)
-            && let Err(message) = schema.bindable(&prop.field)
-        {
-            add(prop.path.clone(), message);
+    let references = collections::validate_fields(&schema, &fields, required).unwrap_or_else(|invalid| {
+        errors.extend(invalid.errors);
+        Vec::new()
+    });
+    for binding in bindings {
+        if let Err(message) = schema.bindable(&binding.field) {
+            errors.push(ContentError {
+                path: binding.path,
+                message,
+            });
         }
     }
 
     match errors.is_empty() {
-        true => Ok(()),
+        true => check_references(references).await,
         false => Err(InvalidContent { errors }.into()),
     }
 }

@@ -1,7 +1,7 @@
 import { CircleAlert, Paintbrush, SlidersHorizontal, Type } from 'lucide-react';
 import { useState } from 'react';
 
-import { type Binding, isBound } from '@/blocks/binding';
+import { isBound } from '@/blocks/binding';
 import { anchorPattern, type BlockDefinition, type StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-import { BindingForm } from './binding-form';
 import { blockIcon } from './block-meta';
 import type { BindingContext } from './bound-field';
 import { blockFields, fieldProblems, humanize } from './fields';
@@ -30,9 +29,8 @@ type InspectorProps = {
     onVariant: (variant: string | undefined) => void;
     onAnchor: (anchor: string | undefined, key: string) => void;
     onStyle: (style: StyleObject | undefined, key: string) => void;
-    onBinding: (binding: Binding | undefined) => void;
-    /** For blocks inside a repeat: the record values their props can show. */
-    binding?: BindingContext;
+    /** The page values props can show instead of typed ones. */
+    binding: BindingContext;
     device: Device;
     onDevice: (device: Device) => void;
 };
@@ -45,7 +43,6 @@ export function Inspector({
     onVariant,
     onAnchor,
     onStyle,
-    onBinding,
     binding,
     device,
     onDevice,
@@ -65,21 +62,18 @@ export function Inspector({
     }
 
     const props = (block.props ?? {}) as Record<string, unknown>;
-    // Bound props get their values from records, so the schema can't judge them here...
+    // Bound props get their values from the page, so the schema can't judge them here...
     const typed = Object.fromEntries(Object.entries(props).filter(([, value]) => !isBound(value)));
     const fieldErrors = Object.fromEntries(
         Object.entries(fieldProblems(definition.props, typed)).filter(([name]) => !isBound(props[name])),
     );
     const otherErrors: string[] = [];
     let anchorError: string | undefined;
-    let bindingError: string | undefined;
     for (const { field, message } of errors) {
         if (field.startsWith('props.')) {
             fieldErrors[field.slice('props.'.length)] = message;
         } else if (field === 'anchor') {
             anchorError = message;
-        } else if (field === 'binding' || field.startsWith('binding.')) {
-            bindingError = message;
         } else {
             otherErrors.push(field ? `${humanize(field.split('.')[0] ?? field)}: ${message}` : message);
         }
@@ -94,9 +88,6 @@ export function Inspector({
     );
     const content = (
         <div className="grid gap-4 p-4">
-            {definition.accepts?.bindings && (
-                <BindingForm binding={block.binding} editable={design} error={bindingError} onChange={onBinding} />
-            )}
             {fields.length > 0 ? (
                 <PropsForm
                     fields={fields}

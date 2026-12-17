@@ -42,6 +42,14 @@ export type FieldSettings =
 export type FieldType = FieldSettings['type'];
 export type CollectionSchema = { fields: SchemaField[] };
 
+/** The built-in collection that holds the fields every page has. Pages are edited in the page editor. */
+export const pagesHandle = 'pages';
+
+/** Where a collection's records are listed. */
+export function recordsUrl(handle: string) {
+    return handle === pagesHandle ? '/admin/pages' : `/admin/collections/${handle}/records`;
+}
+
 export const fieldTypes: Record<FieldType, { label: string; description: string; icon: LucideIcon }> = {
     text: { label: 'Text', description: 'A name, a headline or a short paragraph.', icon: Type },
     rich_text: { label: 'Rich text', description: 'Formatted paragraphs, lists and links.', icon: Pilcrow },

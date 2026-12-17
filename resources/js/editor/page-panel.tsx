@@ -1,12 +1,14 @@
-import { Form } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { type ReactNode, useMemo } from 'react';
 
 import { pageMeta, templates } from '@/blocks/page';
+import { recordFields } from '@/collections/record-fields';
+import type { SchemaField } from '@/collections/schema';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import type { PageDocument } from '@/types';
+import type { PageDocument, SharedProps } from '@/types';
 
 import { fieldProblems, fieldsFor } from './fields';
 import { PropsForm } from './props-form';
@@ -16,17 +18,25 @@ type PagePanelProps = {
     page: PageDocument;
     content: PageContent;
     design: boolean;
+    /** The fields every page has, from the Pages collection. */
+    fields: SchemaField[];
     errors: { field: string; message: string }[];
+    onFields: (values: Record<string, unknown>, key: string) => void;
     onTemplate: (template: string) => void;
     onMeta: (meta: Record<string, unknown>, key: string) => void;
 };
 
 /** Settings for the page as a whole, shown when no block is selected. */
-export function PagePanel({ page, content, design, errors, onTemplate, onMeta }: PagePanelProps) {
+export function PagePanel({ page, content, design, fields, errors, onFields, onTemplate, onMeta }: PagePanelProps) {
+    const { auth } = usePage<SharedProps>().props;
+    const formFields = useMemo(() => recordFields(fields), [fields]);
     const metaErrors = { ...fieldProblems(pageMeta, content.meta) };
+    const fieldErrors: Record<string, string> = {};
     for (const { field, message } of errors) {
         if (field.startsWith('meta.')) {
             metaErrors[field.slice('meta.'.length)] = message;
+        } else if (field.startsWith('fields.')) {
+            fieldErrors[field.slice('fields.'.length)] = message;
         }
     }
     const templateError = errors.find((error) => error.field === 'template')?.message;
@@ -76,6 +86,30 @@ export function PagePanel({ page, content, design, errors, onTemplate, onMeta }:
                     )}
                 </Form>
             </Section>
+
+            {(formFields.length > 0 || auth.can.manageCollections) && (
+                <Section title="Fields" description="Saved with the page's next version. Blocks can show them.">
+                    {formFields.length > 0 ? (
+                        <PropsForm
+                            fields={formFields}
+                            values={content.fields ?? {}}
+                            errors={fieldErrors}
+                            scope="fields"
+                            onChange={onFields}
+                        />
+                    ) : (
+                        <p className="text-[13px] text-muted-foreground">
+                            Pages have no fields of their own yet.{' '}
+                            <Link
+                                href="/admin/collections/pages/edit"
+                                className="font-medium text-foreground underline underline-offset-2"
+                            >
+                                Add fields
+                            </Link>
+                        </p>
+                    )}
+                </Section>
+            )}
 
             <Section title="Template" description="The frame around the page's blocks.">
                 <Field label="Template" error={templateError}>

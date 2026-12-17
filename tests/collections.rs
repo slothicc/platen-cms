@@ -233,7 +233,7 @@ fn dates_use_the_formats_browsers_send() {
 }
 
 #[laravel::test]
-async fn every_site_starts_with_posts_categories_and_tags(_app: Application) -> laravel::Result<()> {
+async fn every_site_starts_with_pages_posts_categories_and_tags(_app: Application) -> laravel::Result<()> {
     let handles: Vec<String> = Collection::query()
         .order_by(Collection::handle)
         .get()
@@ -241,7 +241,7 @@ async fn every_site_starts_with_posts_categories_and_tags(_app: Application) -> 
         .into_iter()
         .map(|collection| collection.handle)
         .collect();
-    assert_eq!(handles, ["categories", "posts", "tags"]);
+    assert_eq!(handles, ["categories", "pages", "posts", "tags"]);
 
     let posts = Collection::first_where(Collection::handle.eq("posts")).await?.unwrap();
     assert_eq!(posts.source, CollectionSource::Core);

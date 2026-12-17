@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 
-import { bindOptions, repeatAround } from './bindings';
+import { bindOptions } from './bindings';
 
 const fields = [
     { handle: 'role', label: 'Job title', type: 'text' },
@@ -19,19 +19,4 @@ test('offers the record values a prop can show', () => {
     ]);
     expect(bindOptions(fields, 'media')).toEqual([{ path: 'record.photo', label: 'Photo' }]);
     expect(bindOptions(fields, 'boolean')).toEqual([]);
-});
-
-test('finds the repeat a block sits in', () => {
-    const blocks = [
-        {
-            id: 'people',
-            type: 'repeat',
-            children: [{ id: 'card', type: 'stack', children: [{ id: 'name', type: 'heading' }] }],
-        },
-        { id: 'intro', type: 'heading' },
-    ];
-
-    expect(repeatAround(blocks, 'name')?.id).toBe('people');
-    expect(repeatAround(blocks, 'people')).toBeNull();
-    expect(repeatAround(blocks, 'intro')).toBeNull();
 });

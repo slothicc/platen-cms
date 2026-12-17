@@ -35,10 +35,34 @@ pub fn validate(schema: &Schema, content: &Value) -> Result<Vec<RecordReference>
     }
 }
 
+/// Checks the field values a page keeps in its content against the Pages collection's schema. A new page
+/// starts with none, so `required` is off until its first saved version.
+pub fn validate_fields(
+    schema: &Schema,
+    values: &Value,
+    required: bool,
+) -> Result<Vec<RecordReference>, InvalidContent> {
+    let mut checker = Checker {
+        optional: !required,
+        ..Checker::default()
+    };
+    match values.as_object() {
+        Some(values) => checker.fields(&schema.fields, values, "/fields"),
+        None => checker.add("/fields", "must be an object of field values"),
+    }
+
+    match checker.errors.is_empty() {
+        true => Ok(checker.references),
+        false => Err(InvalidContent { errors: checker.errors }),
+    }
+}
+
 #[derive(Default)]
 struct Checker {
     errors: Vec<ContentError>,
     references: Vec<RecordReference>,
+    /// Lets required fields be left empty.
+    optional: bool,
 }
 
 impl Checker {
@@ -81,12 +105,12 @@ impl Checker {
 
             match values.get(&field.handle) {
                 None | Some(Value::Null) => {
-                    if field.required {
+                    if field.required && !self.optional {
                         self.add(&at, "is required");
                     }
                 }
                 Some(Value::Array(items)) if items.is_empty() && takes_several(&field.kind) => {
-                    if field.required {
+                    if field.required && !self.optional {
                         self.add(&at, "is required");
                     }
                 }
@@ -104,7 +128,7 @@ impl Checker {
                 let length = text.chars().count();
                 let max = max_length.map_or(MAX_TEXT, |max| max as usize);
 
-                if field.required && text.trim().is_empty() {
+                if field.required && !self.optional && text.trim().is_empty() {
                     self.add(path, "is required");
                 } else if length > max {
                     self.add(path, format!("must be at most {max} characters"));
@@ -186,7 +210,7 @@ impl Checker {
                     return self.add(path, "must be a list");
                 };
 
-                if field.required && items.is_empty() {
+                if field.required && !self.optional && items.is_empty() {
                     self.add(path, "needs at least one item");
                 }
                 if min.is_some_and(|min| items.len() < min as usize) {

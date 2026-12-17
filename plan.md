@@ -78,7 +78,7 @@ Big, fixed "section" blocks (a `hero` with a few settings) make sites look templ
 
 * **Layout primitives:** `section` (full-bleed band with colour scheme, background media/gradient/video), `container`, `stack` (flex), `grid` (explicit tracks, item spans and placement per breakpoint), `layer` (overlapping/positioned children with z-order), `spacer`, `divider`.
 * **Element primitives:** `heading`, `text` (rich text), `media` (image/video, art direction per breakpoint, focal point), `button`/`link`, `icon`, `shape` (SVG from the media library or sanitised inline SVG), `embed`.
-* **Data primitive:** `repeat` renders its children once per record of a bound collection. Any prop inside can bind to a field (`{ "$bind": "record.photo" }`), so data-driven sections can have any layout, not just a stock "card grid".
+* **Data binding:** any prop can show a value of the document's own record instead of a typed one (`{ "$bind": "record.tagline" }`). On a page the record is the page itself (its title, address and the fields the Pages collection gives it); in a collection template it is the record being shown. A **loop** block that repeats a template once per record (like a loop grid) comes later, so data-driven sections can have any layout, not just a stock "card grid".
 * **Functional (code) blocks:** things that need real code or interactivity, such as `form`, `search`, `map`, `carousel`, `accordion`, `tabs`.
 
 A page's content is a tree of blocks, each with props, optional bindings and a **style object** (§4.2):
@@ -88,6 +88,7 @@ A page's content is a tree of blocks, each with props, optional bindings and a *
   "schema_version": 1,
   "template": "default",
   "meta": { "title": "Our Team", "description": "Meet the people behind Acme." },
+  "fields": { "tagline": "Twelve people, one studio." },
   "blocks": [
     { "id": "b1", "type": "section", "props": { "scheme": "dark" },
       "style": { "base": { "paddingBlock": "token:spacing.section" } },
@@ -98,12 +99,9 @@ A page's content is a tree of blocks, each with props, optional bindings and a *
               "style": { "md": { "gridColumn": "1 / span 7", "fontSize": "token:type.display" } } },
             { "id": "b4", "type": "media", "props": { "media_id": 42 },
               "style": { "md": { "gridColumn": "6 / span 7", "marginTop": "-6rem", "zIndex": "-1" } },
-              "effects": ["parallax-slow"] }
-          ] },
-        { "id": "b5", "type": "repeat",
-          "binding": { "source": "collection:team", "filter": { "department": "engineering" }, "sort": "name", "limit": 6 },
-          "children": [ { "id": "b6", "type": "pattern", "props": { "pattern": "team-card",
-                          "params": { "name": { "$bind": "record.name" }, "photo": { "$bind": "record.photo" } } } } ] }
+              "effects": ["parallax-slow"] },
+            { "id": "b5", "type": "heading", "props": { "level": 2, "text": { "$bind": "record.tagline" } } }
+          ] }
       ] }
   ]
 }
@@ -222,7 +220,8 @@ A document describing brand voice, tone, layout rules and **when to use each tie
 * **Built-in collections:** Posts, Categories, Tags. The blog is "just" collections plus templates, which proves the model.
 * **Field types:** text, rich text (structured JSON, e.g. TipTap/ProseMirror, never raw HTML), number, boolean, date/time, select, media, relation (one/many), repeater, group, link, JSON.
 * **Records are documents**, so they get revisions, locks and changesets for free.
-* **Bindings** (`source`, `filter`, `sort`, `limit`) on `repeat` blocks, plus **prop-level bindings** (`{ "$bind": "record.field" }`) on anything inside them or on collection template pages, are resolved at render time against *published* record content. Editing a record and publishing it re-renders every page that depends on it (§4.6).
+* **Pages have custom fields** too: the built-in `pages` collection holds their schema, edited in the same schema builder, and each page keeps its values in its content (`fields`).
+* **Prop-level bindings** (`{ "$bind": "record.field" }`) read the document's own record: a page's fields, or the record a collection template shows. A later loop block (`source`, `filter`, `sort`, `limit`) repeats a template per record. Bindings are resolved at render time against *published* record content. Editing a record and publishing it re-renders every page that depends on it (§4.6).
 * **Collection templates** generate pages per record (e.g. `/team/{slug}`, `/blog/{slug}`) and archive pages (`/blog`, `/blog/category/{slug}`).
 
 ### 4.4 Revisions and Changesets
@@ -398,7 +397,8 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [x] `collections` schema definitions and field types (schema builder at `/admin/collections`; records validated in Rust, relations checked against their collection)
     * [x] Record editor generated from the collection schema
     * [x] Built-in Posts, Categories, Tags collections (`core`, so they can't be deleted)
-    * [x] `repeat` block + prop-level `$bind` references, resolved in preview (preview shows each record's latest version; the published site will resolve against published record content once records can be published)
+    * [x] Prop-level `$bind` references to the document's own record, resolved in preview. The first `repeat` block was removed: a loop block that repeats a collection template per record comes with templates
+    * [x] Custom fields for pages: a core `pages` collection holds the schema; values live in the page's content, are edited in the editor's Page panel and validated in Rust; page props bind to them
 * **Module:** Media
     * [ ] Upload to `public` disk, media table, library UI, picker for media fields
     * [ ] Image variants job (responsive sizes)
@@ -426,7 +426,8 @@ Milestones: **M1** after Phase 5 (a human can build, publish and roll back a pag
     * [ ] Patterns (synced/detached) with pattern parameters
     * [ ] Starter pattern library: hero variants, feature list, card grid, pricing, CTA, FAQ, team card, testimonial, logo wall
     * [ ] Functional blocks: form, search, map, carousel, accordion, tabs
-    * [ ] Global regions (header, footer) and templates
+    * [ ] Global regions (header, footer) and templates, including a template per collection whose props bind to the record it shows
+    * [ ] Loop block: repeats a collection template once per record, with filter, sort and limit
     * [ ] Menus
 * **Module:** Design Governance
     * [ ] Design check (off-token values, contrast, heading order, alt text) with JSON-pointer results

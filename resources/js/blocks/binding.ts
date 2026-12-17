@@ -1,17 +1,8 @@
 /**
- * Data binding: a `repeat` block's `binding` picks records from a collection, and props inside it read
- * record values with `{ "$bind": "record.field" }`. The rules here mirror the Rust validator.
+ * Data binding: a prop can show a value of the document's own record instead of a typed one, with
+ * `{ "$bind": "record.field" }`. On a page, the record is the page itself: its title, address and the
+ * fields the Pages collection gives it. The rules here mirror the Rust validator.
  */
-
-export type Binding = {
-    /** `collection:{handle}`. */
-    source: string;
-    /** Records whose field equals the value, or whose list of values includes it. */
-    filter?: Record<string, string | number | boolean>;
-    /** A field handle, or `-handle` for descending order. */
-    sort?: string;
-    limit?: number;
-};
 
 export type BoundValue = { $bind: string };
 
@@ -26,23 +17,13 @@ export type DataField = {
     fields?: DataField[];
 };
 
+/** The record bound props read from. */
 export type DataRecord = {
-    id: string;
     title: string;
     slug: string | null;
     url: string | null;
     fields: Record<string, unknown>;
 };
-
-export type CollectionData = {
-    collection: { handle: string; name: string; singularName: string; fields: DataField[] };
-    records: DataRecord[];
-};
-
-/** The collections a preview has loaded, by handle. */
-export type BindingData = Record<string, CollectionData | undefined>;
-
-export const maxLimit = 100;
 
 /** What every record has besides its fields. */
 export const recordProperties = [
@@ -55,26 +36,16 @@ export function isBound(value: unknown): value is BoundValue {
     return typeof value === 'object' && value !== null && typeof (value as BoundValue).$bind === 'string';
 }
 
-export function sourceHandle(source: string | undefined) {
-    const handle = source?.startsWith('collection:') ? source.slice('collection:'.length) : '';
-    return /^[a-z][a-z0-9_]{0,63}$/.test(handle) ? handle : null;
-}
+/** A page as the record its bound props read from. */
+export function pageRecord(page: { title: string; slug: string }, content: unknown): DataRecord {
+    const fields = (content as { fields?: unknown } | null)?.fields;
 
-/** The collections a block tree binds to. */
-export function boundHandles(blocks: unknown): string[] {
-    const handles = new Set<string>();
-    const visit = (nodes: unknown) => {
-        for (const node of Array.isArray(nodes) ? nodes : []) {
-            const handle = sourceHandle((node as { binding?: Binding }).binding?.source);
-            if (handle) {
-                handles.add(handle);
-            }
-            visit((node as { children?: unknown }).children);
-        }
+    return {
+        title: page.title,
+        slug: page.slug,
+        url: `/${page.slug}`,
+        fields: typeof fields === 'object' && fields !== null ? (fields as Record<string, unknown>) : {},
     };
-    visit(blocks);
-
-    return [...handles].sort();
 }
 
 /** A record's value at a `record.…` path, or `undefined` when it has none. */
@@ -95,7 +66,7 @@ export function lookup(record: DataRecord, path: string): unknown {
     return value ?? undefined;
 }
 
-/** The label of the field a `record.…` path names, such as "Job title", for placeholders. */
+/** The label of the field a `record.…` path names, such as "Job title". */
 export function fieldLabel(fields: DataField[] | undefined, path: string) {
     const [, ...handles] = path.split('.');
     const own = recordProperties.find((property) => handles.length === 1 && property.handle === handles[0]);
@@ -112,43 +83,4 @@ export function fieldLabel(fields: DataField[] | undefined, path: string) {
     }
 
     return label;
-}
-
-function compare(a: unknown, b: unknown) {
-    if (a === undefined || a === null) {
-        return b === undefined || b === null ? 0 : 1;
-    }
-    if (b === undefined || b === null) {
-        return -1;
-    }
-    if (typeof a === 'number' && typeof b === 'number') {
-        return a - b;
-    }
-
-    const text = (value: unknown) => (typeof value === 'object' ? JSON.stringify(value) : String(value as string));
-
-    return text(a).localeCompare(text(b), undefined, { numeric: true, sensitivity: 'base' });
-}
-
-/** The records a binding shows, in order: filtered, sorted and limited. */
-export function selectRecords(records: DataRecord[], binding: Binding): DataRecord[] {
-    const matches = records.filter((record) =>
-        Object.entries(binding.filter ?? {}).every(([field, wanted]) => {
-            const value = lookup(record, `record.${field}`);
-            return Array.isArray(value) ? value.includes(wanted) : value === wanted;
-        }),
-    );
-
-    if (binding.sort) {
-        const descending = binding.sort.startsWith('-');
-        const field = `record.${binding.sort.replace(/^-/, '')}`;
-        matches.sort((a, b) => {
-            const order = compare(lookup(a, field), lookup(b, field));
-            // Missing values go last whichever way the rest are sorted.
-            const missing = lookup(a, field) === undefined || lookup(b, field) === undefined;
-            return descending && !missing ? -order : order;
-        });
-    }
-
-    return matches.slice(0, Math.min(binding.limit ?? maxLimit, maxLimit));
 }

@@ -9,7 +9,7 @@ import { VisualPicker } from '@/editor/visual-picker';
 import { humanize } from '@/editor/fields';
 
 import { type RelationTarget, SchemaBuilder } from './schema-builder';
-import { handleFrom, type SchemaField, withKeys, withoutKeys } from './schema';
+import { handleFrom, pagesHandle, type SchemaField, withKeys, withoutKeys } from './schema';
 
 export type CollectionValues = {
     name: string;
@@ -174,22 +174,25 @@ export function CollectionForm({ initial, editableHandle, collections, action, h
                                 />
                             )}
                         </Field>
-                        <Field
-                            label="Record address"
-                            error={errors.route_pattern}
-                            hint="Optional. Gives each record its own page, such as /team/{slug}."
-                        >
-                            {(control) => (
-                                <Input
-                                    {...control}
-                                    value={form.data.route_pattern ?? ''}
-                                    placeholder="/team/{slug}"
-                                    spellCheck={false}
-                                    className="font-mono text-[13px]"
-                                    onChange={(event) => form.setData('route_pattern', event.target.value)}
-                                />
-                            )}
-                        </Field>
+                        {/* Each page has its own address. */}
+                        {form.data.handle !== pagesHandle && (
+                            <Field
+                                label="Record address"
+                                error={errors.route_pattern}
+                                hint="Optional. Gives each record its own page, such as /team/{slug}."
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        value={form.data.route_pattern ?? ''}
+                                        placeholder="/team/{slug}"
+                                        spellCheck={false}
+                                        className="font-mono text-[13px]"
+                                        onChange={(event) => form.setData('route_pattern', event.target.value)}
+                                    />
+                                )}
+                            </Field>
+                        )}
                     </CardContent>
                 </Card>
             </div>
