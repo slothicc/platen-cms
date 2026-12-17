@@ -32,12 +32,15 @@ async fn admins_define_collections(app: Application) -> laravel::Result<()> {
     assert_eq!(team.schema.fields.len(), 2);
     assert_eq!(team.route_pattern.as_deref(), Some("/team/{slug}"));
 
-    app.get("/admin").acting_as(&admin).await.assert_inertia().satisfies(
-        "collections",
-        |collections: Vec<serde_json::Value>| {
-            collections.contains(&json!({ "handle": "team", "name": "Team members", "icon": "users" }))
-        },
-    );
+    // Collection screens send their own `collections`, which mustn't replace the navigation's...
+    for url in ["/admin", "/admin/collections/team/edit"] {
+        app.get(url).acting_as(&admin).await.assert_inertia().satisfies(
+            "navCollections",
+            |collections: Vec<serde_json::Value>| {
+                collections.contains(&json!({ "handle": "team", "name": "Team members", "icon": "users" }))
+            },
+        );
+    }
 
     Ok(())
 }

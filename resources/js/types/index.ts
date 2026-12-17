@@ -30,7 +30,7 @@ export type SharedProps = {
         };
     };
     /** Every collection, for the navigation. */
-    collections: NavCollection[];
+    navCollections: NavCollection[];
 };
 
 export type NavCollection = { handle: string; name: string; icon: string | null };

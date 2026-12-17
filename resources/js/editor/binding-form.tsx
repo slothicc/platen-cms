@@ -26,7 +26,7 @@ export function BindingForm({
     error?: string;
     onChange: (binding: Binding | undefined) => void;
 }) {
-    const { collections } = usePage<SharedProps>().props;
+    const { navCollections: collections } = usePage<SharedProps>().props;
     const handle = sourceHandle(binding?.source);
     const data = useBindingData(handle ? [handle] : [])[handle ?? ''];
     const fields = data?.collection.fields ?? [];

@@ -102,9 +102,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 function Sidebar() {
-    const { auth, collections } = usePage<SharedProps>().props;
+    const { auth, navCollections } = usePage<SharedProps>().props;
     const { url } = usePage();
-    const sections = navigation(collections).map((section) => ({
+    const sections = navigation(navCollections).map((section) => ({
         ...section,
         items: section.items.filter((item) => item.visible?.(auth) ?? true),
     }));

@@ -10,8 +10,9 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
 
-        // Every collection gets its own section in the admin's navigation...
-        let collections = match user {
+        // Every collection gets its own entry in the admin's navigation. Named apart from the `collections` some
+        // pages send, which would otherwise replace it...
+        let nav_collections = match user {
             Some(_) => Collection::query()
                 .order_by(Collection::name)
                 .get()
@@ -41,7 +42,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => auth,
-            collections => collections,
+            navCollections => nav_collections,
         })
     }
 
