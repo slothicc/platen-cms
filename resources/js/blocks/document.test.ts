@@ -37,7 +37,7 @@ test('keeps invalid and unknown blocks as placeholders, with their children', ()
 });
 
 test('type sizes scale fluidly between the two viewports', () => {
-    expect(
-        fluidSize(0, { fluid: { minViewport: 360, maxViewport: 1440 }, base: [1, 1.125], ratio: [1.2, 1.333] }),
-    ).toBe('clamp(1rem, 0.9583rem + 0.1852vw, 1.125rem)');
+    expect(fluidSize(0, { fluid: { min_vw: 360, max_vw: 1440 }, base: [1, 1.125], ratio: [1.2, 1.333] })).toBe(
+        'clamp(1rem, 0.9583rem + 0.1852vw, 1.125rem)',
+    );
 });

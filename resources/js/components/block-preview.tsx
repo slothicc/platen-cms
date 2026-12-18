@@ -6,6 +6,7 @@ import { AssetsProvider, mediaIds } from '@/blocks/assets';
 import { type BindingScope, prepareBlocks } from '@/blocks/document';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
 import { baseCss, tokensCss } from '@/blocks/tokens';
+import { useTokens } from '@/blocks/tokens-context';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useMediaItems } from '@/media/library';
 
@@ -55,6 +56,8 @@ type BlockPreviewProps = {
     overlay?: ReactNode;
     /** The record bound props show values from, such as the page being previewed. */
     scope?: BindingScope;
+    /** A colour scheme from the theme to show the whole page in. */
+    scheme?: string;
 };
 
 /**
@@ -69,12 +72,30 @@ export function BlockPreview({
     frameCss = '',
     overlay,
     scope,
+    scheme,
 }: BlockPreviewProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
-    const prepared = useMemo(() => prepareBlocks(blocks, undefined, scope), [blocks, scope]);
+    const tokens = useTokens();
+    const prepared = useMemo(
+        () => prepareBlocks(blocks, tokens.breakpoints, scope),
+        [blocks, tokens.breakpoints, scope],
+    );
+    const themeCss = useMemo(() => tokensCss(tokens), [tokens]);
     const { items: assets } = useMediaItems(mediaIds(prepared.blocks));
+
+    useEffect(() => {
+        if (!body) {
+            return;
+        }
+
+        if (scheme) {
+            body.dataset.scheme = scheme;
+        } else {
+            delete body.dataset.scheme;
+        }
+    }, [body, scheme]);
 
     useEffect(() => {
         if (!body) {
@@ -116,7 +137,7 @@ export function BlockPreview({
             {body &&
                 createPortal(
                     <>
-                        <style>{tokensCss() + baseCss + prepared.css + frameCss}</style>
+                        <style>{themeCss + baseCss + prepared.css + frameCss}</style>
                         <AssetsProvider value={assets}>
                             <BlockTree blocks={prepared.blocks} override={override} />
                         </AssetsProvider>

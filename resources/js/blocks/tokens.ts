@@ -1,13 +1,20 @@
-/**
- * The default design tokens and the CSS every rendered page starts from. The theme document (Phase 4)
- * replaces these defaults; until then, previews use them.
- */
+import defaultTheme from '../../theme.default.json';
+
+import { isSafeCss } from './style.ts';
+
+/** Design tokens as stored in the theme document, and the CSS that every rendered page starts from. */
 
 export type Tokens = {
+    schema_version: number;
     schemes: Record<string, Record<string, string>>;
     fonts: Record<string, string>;
-    type: { fluid: { minViewport: number; maxViewport: number }; base: [number, number]; ratio: [number, number] };
-    typeSteps: Record<string, number>;
+    type: {
+        fluid: { min_vw: number; max_vw: number };
+        base: [number, number];
+        ratio: [number, number];
+        steps: Record<string, number>;
+    };
+    breakpoints: Record<'sm' | 'md' | 'lg' | 'xl', string>;
     spacing: Record<string, string>;
     radius: Record<string, string>;
     shadow: Record<string, string>;
@@ -17,79 +24,59 @@ export type Tokens = {
     easing: Record<string, string>;
 };
 
-export const defaultTokens: Tokens = {
-    schemes: {
-        light: {
-            surface: '#ffffff',
-            subtle: '#f4f5f8',
-            text: '#0f172a',
-            muted: '#64748b',
-            border: '#e2e8f0',
-            primary: '#4f46e5',
-            'primary-foreground': '#ffffff',
-        },
-        dark: {
-            surface: '#0b1020',
-            subtle: '#151b2e',
-            text: '#e2e8f0',
-            muted: '#94a3b8',
-            border: '#263047',
-            primary: '#818cf8',
-            'primary-foreground': '#0b1020',
-        },
-    },
-    fonts: {
-        heading: 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
-        body: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    },
-    type: { fluid: { minViewport: 360, maxViewport: 1440 }, base: [1, 1.125], ratio: [1.2, 1.333] },
-    typeSteps: { display: 6, h1: 5, h2: 4, h3: 3, body: 0, small: -1 },
-    spacing: { xs: '0.5rem', sm: '1rem', md: '1.5rem', lg: '3rem', xl: '5rem', section: 'clamp(4rem, 10vw, 9rem)' },
-    radius: { sm: '0.25rem', md: '0.5rem', lg: '1.5rem', pill: '999px' },
-    shadow: { card: '0 1px 3px rgb(0 0 0 / 0.1)', float: '0 20px 50px -12px rgb(0 0 0 / 0.35)' },
-    gradient: { aurora: 'linear-gradient(120deg, var(--color-primary), #ec4899)' },
-    container: { narrow: '42rem', default: '72rem', wide: '90rem' },
-    duration: { fast: '150ms', slow: '600ms' },
-    easing: { out: 'cubic-bezier(.16,1,.3,1)' },
-};
+/** The theme a new site starts from. Rust embeds the same file, so the two agree. */
+export const defaultTokens = defaultTheme as unknown as Tokens;
 
 const round = (value: number) => Number(value.toFixed(4));
 
 /** A type size that grows smoothly from the smallest to the largest viewport, using `clamp()`. */
-export function fluidSize(step: number, tokens: Tokens['type']) {
+export function fluidSize(step: number, tokens: Omit<Tokens['type'], 'steps'>) {
     const min = tokens.base[0] * tokens.ratio[0] ** step;
     const max = tokens.base[1] * tokens.ratio[1] ** step;
-    const minViewport = tokens.fluid.minViewport / 16;
-    const maxViewport = tokens.fluid.maxViewport / 16;
+    const minViewport = tokens.fluid.min_vw / 16;
+    const maxViewport = tokens.fluid.max_vw / 16;
     const slope = (max - min) / (maxViewport - minViewport);
     const intercept = min - slope * minViewport;
 
     return `clamp(${round(min)}rem, ${round(intercept)}rem + ${round(slope * 100)}vw, ${round(max)}rem)`;
 }
 
+const namePattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Unsaved tokens may be mid-edit, so anything that could break out of its declaration is left out. */
 function variables(group: string, values: Record<string, string>) {
-    return Object.entries(values).map(([name, value]) => `--${group}-${name}:${value};`);
+    return Object.entries(values)
+        .filter(([name, value]) => namePattern.test(name) && typeof value === 'string' && isSafeCss(value))
+        .map(([name, value]) => `--${group}-${name}:${value};`);
 }
 
-/** Tokens as CSS custom properties. The first scheme is the default; `data-scheme` switches it for a subtree. */
+/** Each group's tokens with the value they compile to, such as a type step as its `clamp()` size. */
+export function resolvedTokens(tokens: Tokens): Record<string, Record<string, string>> {
+    return {
+        color: tokens.schemes.light ?? {},
+        font: tokens.fonts,
+        type: Object.fromEntries(
+            Object.entries(tokens.type.steps).map(([name, step]) => [name, fluidSize(step, tokens.type)]),
+        ),
+        spacing: tokens.spacing,
+        radius: tokens.radius,
+        shadow: tokens.shadow,
+        gradient: tokens.gradient,
+        container: tokens.container,
+        duration: tokens.duration,
+        easing: tokens.easing,
+    };
+}
+
+/** Tokens as CSS custom properties. The light scheme is the default; `data-scheme` switches it for a subtree. */
 export function tokensCss(tokens: Tokens = defaultTokens) {
-    const [defaultScheme] = Object.values(tokens.schemes);
-    const typeSizes = Object.fromEntries(
-        Object.entries(tokens.typeSteps).map(([name, step]) => [name, fluidSize(step, tokens.type)]),
-    );
+    const groups = resolvedTokens(tokens);
 
     const root = [
-        ...variables('color', defaultScheme),
-        ...variables('font', tokens.fonts),
-        ...variables('type', typeSizes),
-        ...variables('spacing', tokens.spacing),
-        ...variables('radius', tokens.radius),
-        ...variables('shadow', tokens.shadow),
-        ...variables('gradient', tokens.gradient),
-        ...variables('container', tokens.container),
-        ...variables('duration', tokens.duration),
-        ...variables('easing', tokens.easing),
+        ...variables('color', groups.color),
+        ...Object.entries(groups)
+            .filter(([group]) => group !== 'color')
+            .flatMap(([group, values]) => variables(group, values)),
     ].join('');
 
     const schemes = Object.entries(tokens.schemes)

@@ -16,4 +16,6 @@ pub mod profile;
 pub mod profile_password;
 pub mod record_working_copies;
 pub mod sessions;
+pub mod theme_working_copies;
+pub mod themes;
 pub mod users;

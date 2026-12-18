@@ -1,9 +1,11 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { FileText, Images, LayoutDashboard, Library, type LucideIcon, Menu, Users, X } from 'lucide-react';
+import { FileText, Images, LayoutDashboard, Library, type LucideIcon, Menu, Palette, Users, X } from 'lucide-react';
 import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { defaultTokens, type Tokens } from '@/blocks/tokens';
+import { TokensProvider } from '@/blocks/tokens-context';
 import { pagesHandle } from '@/collections/schema';
 import { AppLogo } from '@/components/app-logo';
 import { Toaster } from '@/components/ui/toaster';
@@ -57,6 +59,10 @@ function navigation(collections: NavCollection[]): NavSection[] {
             ],
         },
         {
+            label: 'Design',
+            items: [{ label: 'Theme', href: '/admin/theme', icon: Palette, visible: (auth) => auth.can.design }],
+        },
+        {
             label: 'Administration',
             items: [
                 {
@@ -73,6 +79,8 @@ function navigation(collections: NavCollection[]): NavSection[] {
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    // Screens that preview or edit blocks send the site's theme, so what they show matches the published site...
+    const { tokens } = usePage<SharedProps & { tokens?: Tokens }>().props;
 
     useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
 
@@ -107,7 +115,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </Dialog.Root>
 
                 <div className="lg:pl-64">
-                    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+                    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+                        <TokensProvider value={tokens ?? defaultTokens}>{children}</TokensProvider>
+                    </main>
                 </div>
 
                 <Toaster />

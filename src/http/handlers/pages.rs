@@ -6,7 +6,7 @@ use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde_json::json;
 
 use crate::actions::content::{self, NewDocument};
-use crate::actions::locking;
+use crate::actions::{locking, theme};
 use crate::collections;
 use crate::http::{lock_json, toast};
 use crate::models::{Collection, Document, DocumentKind, DocumentPolicy, Revision, User, WorkingCopy};
@@ -187,7 +187,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> l
 
     Ok(inertia::render(
         "pages/Edit",
-        props! { page, draft, workingCopy => working_copy, lock, pages, fields, relations, can },
+        props! { page, draft, workingCopy => working_copy, lock, pages, fields, relations, tokens => theme::tokens().await?, can },
     ))
 }
 

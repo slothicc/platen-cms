@@ -83,7 +83,7 @@ fn check_value(rules: &StyleRules, value: &str) -> Result<(), String> {
 
 /// Raw values are compiled into `property: value;`, so they must not be able to end the declaration or
 /// rule, open a new one, load anything, or leave a bracket or string open for the next declaration.
-pub(super) fn check_raw_css(value: &str) -> Result<(), String> {
+pub(crate) fn check_raw_css(value: &str) -> Result<(), String> {
     if let Some(character) = value
         .chars()
         .find(|character| matches!(character, ';' | '{' | '}' | '<' | '>' | '\\' | '!' | '@') || character.is_control())

@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import type { StyleKey, StyleObject, StyleProperty, StyleRules } from '@/blocks/define';
 import { styleKeys, styleProperties } from '@/blocks/define';
 import { resolveValue } from '@/blocks/style';
-import { defaultTokens } from '@/blocks/tokens';
+import { useTokenValues } from '@/blocks/tokens-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -23,22 +23,9 @@ const keyLabels: Record<StyleKey, string> = {
     'reduced-motion': 'With reduced motion',
 };
 
-const tokens = {
-    color: Object.keys(defaultTokens.schemes.light ?? {}),
-    spacing: Object.keys(defaultTokens.spacing),
-    type: Object.keys(defaultTokens.typeSteps),
-    font: Object.keys(defaultTokens.fonts),
-    radius: Object.keys(defaultTokens.radius),
-    shadow: Object.keys(defaultTokens.shadow),
-    gradient: Object.keys(defaultTokens.gradient),
-    container: Object.keys(defaultTokens.container),
-    duration: Object.keys(defaultTokens.duration),
-    easing: Object.keys(defaultTokens.easing),
-};
-
 /** Theme values that suit a property, offered as suggestions. */
-function suggestionsFor(property: string): string[] {
-    const groups: (keyof typeof tokens)[] = [];
+function suggestionsFor(property: string, tokens: Record<string, Record<string, string>>): string[] {
+    const groups: string[] = [];
 
     if (/color|fill|stroke/i.test(property)) groups.push('color');
     if (/^(padding|margin|gap|rowGap|columnGap|inset|top|right|bottom|left)/.test(property)) groups.push('spacing');
@@ -51,7 +38,7 @@ function suggestionsFor(property: string): string[] {
     if (/duration|delay/i.test(property)) groups.push('duration');
     if (/timingFunction/i.test(property)) groups.push('easing');
 
-    return groups.flatMap((group) => tokens[group].map((name) => `token:${group}.${name}`));
+    return groups.flatMap((group) => Object.keys(tokens[group] ?? {}).map((name) => `token:${group}.${name}`));
 }
 
 type StylePanelProps = {
@@ -143,7 +130,8 @@ function Rule({
     const id = useId();
     const text = String(value);
     const valid = text === '' || resolveValue(property, value) !== null;
-    const suggestions = suggestionsFor(property);
+    const tokens = useTokenValues();
+    const suggestions = suggestionsFor(property, tokens);
 
     return (
         <div className="grid gap-1">

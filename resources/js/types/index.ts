@@ -24,6 +24,7 @@ export type SharedProps = {
         user: AuthUser | null;
         can: {
             manageUsers: boolean;
+            design: boolean;
             viewPages: boolean;
             createPages: boolean;
             manageCollections: boolean;

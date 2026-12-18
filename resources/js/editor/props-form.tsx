@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 
 import { isBound } from '@/blocks/binding';
 import { shapePaths } from '@/blocks/shape/paths';
-import { defaultTokens } from '@/blocks/tokens';
+import { type Tokens } from '@/blocks/tokens';
+import { useTokens } from '@/blocks/tokens-context';
 import { Button } from '@/components/ui/button';
 import { Field as FormField } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -107,6 +108,7 @@ function FieldControl({
     aside?: ReactNode;
     onChange: (value: unknown) => void;
 }) {
+    const tokens = useTokens();
     const empty = field.nullable ? null : undefined;
     const text = (input: string) => (input === '' && !field.required ? empty : input);
 
@@ -202,7 +204,7 @@ function FieldControl({
                                 {!field.required && <option value="">{field.choices ? 'None' : 'Default'}</option>}
                                 {(
                                     field.choices ??
-                                    optionsFor(field).map((option) => ({ value: option, label: option }))
+                                    optionsFor(field, tokens).map((option) => ({ value: option, label: option }))
                                 ).map((option) => (
                                     <option key={option.value} value={option.value}>
                                         {option.label}
@@ -397,12 +399,12 @@ function RepeaterControl({
     );
 }
 
-function optionsFor(field: Field) {
+function optionsFor(field: Field, tokens: Tokens) {
     switch (field.kind) {
         case 'scheme':
-            return Object.keys(defaultTokens.schemes);
+            return Object.keys(tokens.schemes);
         case 'gradient':
-            return Object.keys(defaultTokens.gradient);
+            return Object.keys(tokens.gradient);
         default:
             return field.options ?? [];
     }

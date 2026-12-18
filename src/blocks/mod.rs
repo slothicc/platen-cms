@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 
 use serde::Deserialize;
 
+pub(crate) use style::check_raw_css;
 pub use validate::{ContentError, InvalidContent, PropBinding, validate};
 
 /// The version of the content format that new revisions are written in.

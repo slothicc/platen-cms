@@ -33,6 +33,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             "can": {
                 "manageUsers": request.can(UserPolicy::view_any, ()).await?,
                 "viewPages": request.can(DocumentPolicy::view_any, ()).await?,
+                "design": request.can(DocumentPolicy::design, ()).await?,
                 "createPages": request.can(DocumentPolicy::create, ()).await?,
                 "manageCollections": request.can(CollectionPolicy::manage, ()).await?,
                 "viewMedia": request.can(MediaPolicy::view_any, ()).await?,

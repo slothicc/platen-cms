@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::actions::content::{self, StaleRevision};
 use crate::actions::locking::Locked;
+use crate::actions::theme;
 use crate::blocks::InvalidContent;
 use crate::http::{content_errors, handlers::pages, raw_json, toast};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, DocumentPolicy, Revision, User};
@@ -83,6 +84,6 @@ pub async fn show(
 
     Ok(inertia::render(
         "pages/revisions/Show",
-        props! { page, revision, author, changes, fields },
+        props! { page, revision, author, changes, fields, tokens => theme::tokens().await? },
     ))
 }

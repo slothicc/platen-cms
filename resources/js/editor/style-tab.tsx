@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import { type StyleGroup, styleGroups, type StyleProperty } from '@/blocks/define';
-import { defaultTokens } from '@/blocks/tokens';
+import { useTokens } from '@/blocks/tokens-context';
 import { Accordion, AccordionItem } from '@/components/ui/accordion';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 
@@ -83,6 +83,7 @@ type StyleTabProps = Omit<StyleTarget, 'state'> & {
  * being previewed, and to the hover state when it is chosen. Everything else is under Advanced.
  */
 export function StyleTab({ groups = styleGroups, onState, onDevice, ...target }: StyleTabProps) {
+    const tokens = useTokens();
     const b = (property: StyleProperty) => bind(target, property);
     const shown = styleGroups.filter((group) => groups.includes(group));
     const marker = (group: StyleGroup) => (
@@ -130,7 +131,7 @@ export function StyleTab({ groups = styleGroups, onState, onDevice, ...target }:
                         <SelectControl
                             label="Font"
                             binding={b('fontFamily')}
-                            options={tokenOptions('font', Object.keys(defaultTokens.fonts))}
+                            options={tokenOptions('font', Object.keys(tokens.fonts))}
                         />
                         <LengthControl label="Size" property="fontSize" binding={b('fontSize')} options={fontSize} />
                         <SelectControl label="Weight" binding={b('fontWeight')} options={weights} numeric />
@@ -177,7 +178,7 @@ export function StyleTab({ groups = styleGroups, onState, onDevice, ...target }:
                         <SelectControl
                             label="Background gradient"
                             binding={b('backgroundImage')}
-                            options={tokenOptions('gradient', Object.keys(defaultTokens.gradient))}
+                            options={tokenOptions('gradient', Object.keys(tokens.gradient))}
                         />
                     </AccordionItem>
                 )}
@@ -240,7 +241,7 @@ export function StyleTab({ groups = styleGroups, onState, onDevice, ...target }:
                             binding={b('boxShadow')}
                             options={[
                                 { value: 'none', label: 'None' },
-                                ...tokenOptions('shadow', Object.keys(defaultTokens.shadow)),
+                                ...tokenOptions('shadow', Object.keys(tokens.shadow)),
                             ]}
                         />
                     </AccordionItem>

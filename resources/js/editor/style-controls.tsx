@@ -3,7 +3,7 @@ import { type ReactNode, useId, useState } from 'react';
 
 import type { StyleObject, StyleProperty } from '@/blocks/define';
 import { resolveValue } from '@/blocks/style';
-import { defaultTokens, fluidSize } from '@/blocks/tokens';
+import { useTokenValues } from '@/blocks/tokens-context';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -108,19 +108,6 @@ export function parseToken(value: StyleValue | undefined) {
     return match ? { group: match[1] ?? '', name: match[2] ?? '' } : null;
 }
 
-export const tokenValues: Record<string, Record<string, string>> = {
-    color: defaultTokens.schemes.light ?? {},
-    spacing: defaultTokens.spacing,
-    type: Object.fromEntries(
-        Object.entries(defaultTokens.typeSteps).map(([name, step]) => [name, fluidSize(step, defaultTokens.type)]),
-    ),
-    font: defaultTokens.fonts,
-    radius: defaultTokens.radius,
-    shadow: defaultTokens.shadow,
-    gradient: defaultTokens.gradient,
-    container: defaultTokens.container,
-};
-
 const humanToken = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, ' ');
 
 function describe(value: StyleValue | undefined) {
@@ -131,6 +118,7 @@ function describe(value: StyleValue | undefined) {
 /* ---------------------------------------------------------------- Colour */
 
 export function ColorControl({ label, binding }: { label: string; binding: Binding }) {
+    const tokenValues = useTokenValues();
     const shown = binding.value ?? binding.fallback;
     const token = parseToken(shown);
     const swatch = token ? tokenValues.color?.[token.name] : typeof shown === 'string' ? shown : undefined;
@@ -351,6 +339,8 @@ export function TokenMenu({
     value: StyleValue | undefined;
     onPick: (value: string) => void;
 }) {
+    const tokenValues = useTokenValues();
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
@@ -430,6 +420,7 @@ export function BoxControl({
     tokenGroup?: string;
 }) {
     const id = useId();
+    const tokenValues = useTokenValues();
     const parts = splitBox(binding.value);
     const fallback = splitBox(binding.fallback);
     const [linked, setLinked] = useState(() => new Set(parts).size <= 1);

@@ -10,6 +10,7 @@ use crate::actions::locking;
 use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
 use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
+use crate::theme;
 
 /// Raised when someone saved the document after the caller started from an older revision.
 #[derive(Debug, thiserror::Error, Status)]
@@ -209,6 +210,7 @@ async fn validate(
 ) -> laravel::Result<()> {
     match kind {
         DocumentKind::Page => validate_page(content, required).await,
+        DocumentKind::Theme => Ok(theme::validate(content)?),
         DocumentKind::Record => {
             let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
             let references = collections::validate(&collection.schema, content)?;
@@ -301,6 +303,7 @@ async fn check_references(references: Vec<RecordReference>) -> laravel::Result<(
 fn schema_version(kind: DocumentKind) -> i32 {
     match kind {
         DocumentKind::Record => RECORD_SCHEMA_VERSION,
+        DocumentKind::Theme => theme::SCHEMA_VERSION,
         _ => SCHEMA_VERSION,
     }
 }

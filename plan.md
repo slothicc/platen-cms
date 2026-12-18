@@ -1,6 +1,6 @@
 # Platen CMS: An LLM-Native CMS Built on Laravel for Rust
 
-> **Status:** Phases 1–3 complete (Phase 3, Editing Locks and Realtime, 18 Dec 2026). Next: Phase 4 (Design System).
+> **Status:** Phases 1–3 complete (Phase 3, Editing Locks and Realtime, 18 Dec 2026). Phase 4 (Design System) under way: Tokens and Theming has the theme document and editor.
 > **Starting point:** fresh Laravel for Rust 0.2 scaffold (users/cache/jobs migrations, welcome page, Inertia + React + TS + Tailwind, Postgres + Redis via `compose.yaml`).
 > The previous PHP/Blade/Livewire plan is preserved in `plan.original.md` for reference.
 
@@ -419,8 +419,8 @@ Covers pages and collection records.
 ### Phase 4: Design System
 
 * **Module:** Tokens and Theming
-    * [ ] Theme document + tokens editor with live preview
-    * [ ] Token → CSS pipeline: custom properties, colour schemes, fluid type (`clamp()`), breakpoints, motion, gradients. Wired into Tailwind v4 `@theme` for code blocks
+    * [x] Theme document + tokens editor with live preview. One `theme` document, created from `resources/theme.default.json` (shared by Rust and the admin) the first time an editor opens **Design → Theme**; saved like any document (lock, autosave, versions, history), gated by `design`. `src/theme.rs` validates it (names blocks rely on, every scheme answers every colour, safe CSS values, growing breakpoints) with JSON-pointer errors. The editor (`/admin/theme`) has tabs for colours and schemes, fonts and the type scale, spacing, radius and shadows, widths and breakpoints, gradients and motion, beside a preview that redraws as tokens change, in any scheme and at three widths. Page editors, the style panel and pickers now read the saved theme instead of defaults (`TokensProvider`). JSONB doesn't keep key order, so the default scheme is the one named `light` and token lists show the default names first
+    * [ ] Token → CSS pipeline: custom properties, colour schemes, fluid type (`clamp()`), breakpoints, motion, gradients. Wired into Tailwind v4 `@theme` for code blocks. *Started:* `tokensCss` compiles every group (custom properties, schemes, fluid type, motion, gradients) and previews compile style objects against the theme's breakpoints. Still to do: the publish-time `theme.css` and the Tailwind `@theme` mapping
     * [ ] Self-hosted fonts (upload to media library, emitted at publish)
     * [ ] Section/page theme overrides
     * [ ] Effect presets + effects runtime (in-view, scroll, hover; `prefers-reduced-motion`)
