@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { defaultTokens, resolvedTokens, type Tokens, tokensCss } from './tokens.ts';
+import { defaultTokens, resolvedTokens, tailwindThemeCss, type Tokens, tokensCss } from './tokens.ts';
 
 const withTokens = (change: (tokens: Tokens) => void) => {
     const tokens = structuredClone(defaultTokens);
@@ -43,4 +43,26 @@ test('unfinished values that could break out of the stylesheet are left out', ()
     expect(css).not.toContain('url(');
     expect(css).not.toContain('Big One');
     expect(css).toContain('--radius-md:0.5rem;');
+});
+
+test('code blocks get utilities from the theme and nothing else', async () => {
+    const { compile } = await import('tailwindcss');
+    const tokens = withTokens((tokens) => void (tokens.schemes.light!.primary = '#0f766e'));
+    const css = (await compile(`${tailwindThemeCss(tokens)}@tailwind utilities;`)).build([
+        'bg-primary',
+        'p-md',
+        'text-h1',
+        'rounded-lg',
+        'shadow-card',
+        'max-w-narrow',
+        'bg-red-500',
+    ]);
+
+    expect(css).toContain('background-color: var(--color-primary)');
+    expect(css).toContain('--color-primary: #0f766e');
+    expect(css).toContain('padding: var(--spacing-md)');
+    expect(css).toContain('font-size: var(--text-h1)');
+    expect(css).toContain('border-radius: var(--radius-lg)');
+    expect(css).toContain('max-width: var(--container-narrow)');
+    expect(css).not.toContain('red-500');
 });

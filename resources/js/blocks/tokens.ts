@@ -86,6 +86,34 @@ export function tokensCss(tokens: Tokens = defaultTokens) {
     return `:root{${root}}${schemes}`;
 }
 
+/**
+ * The tokens as a Tailwind v4 `@theme` block, so a code block's utilities (`bg-primary`, `p-md`, `text-h1`,
+ * `rounded-lg`) draw on the site's tokens and nothing else: Tailwind's own palette and scales are cleared.
+ * Colours take their light-scheme value here; a scheme's override from `tokensCss` still wins at runtime,
+ * because utilities read the variable. Durations and gradients have no Tailwind namespace: use
+ * `duration-(--duration-fast)` and `bg-(image:--gradient-aurora)`.
+ */
+export function tailwindThemeCss(tokens: Tokens = defaultTokens) {
+    const groups = resolvedTokens(tokens);
+    const namespaces: [string, Record<string, string>][] = [
+        ['color', groups.color],
+        ['font', groups.font],
+        ['text', groups.type],
+        ['spacing', groups.spacing],
+        ['radius', groups.radius],
+        ['shadow', groups.shadow],
+        ['container', groups.container],
+        ['breakpoint', tokens.breakpoints],
+        ['ease', groups.easing],
+    ];
+
+    const reset = namespaces
+        .filter(([namespace]) => namespace !== 'spacing')
+        .map(([namespace]) => `--${namespace}-*:initial;`);
+
+    return `@theme{${[...reset, ...namespaces.flatMap(([namespace, values]) => variables(namespace, values))].join('')}}`;
+}
+
 /** Styles for the parts inside blocks, which style objects don't reach. Every rule is scoped to `.pb-root`. */
 export const baseCss = [
     '.pb-root{margin:0;background:var(--color-surface);color:var(--color-text);font-family:var(--font-body);',
