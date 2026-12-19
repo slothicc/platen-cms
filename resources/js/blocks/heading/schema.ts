@@ -22,6 +22,36 @@ export default defineBlock({
     props,
     inline: { prop: 'text' },
     starter: { props: { text: 'Heading' } },
+    variants: {
+        default: { label: 'Default', description: 'Sized by its level.', style: {} },
+        display: {
+            label: 'Display',
+            description: 'A large statement heading, such as the title of a hero. Use it once per page.',
+            style: {
+                base: {
+                    fontSize: 'token:type.display',
+                    fontWeight: 700,
+                    lineHeight: 1.05,
+                    letterSpacing: '-0.03em',
+                },
+            },
+        },
+        eyebrow: {
+            label: 'Eyebrow',
+            description: 'A small, spaced-out label that sits above a heading to name its topic.',
+            style: {
+                base: {
+                    fontFamily: 'token:font.body',
+                    fontSize: 'token:type.small',
+                    fontWeight: 600,
+                    lineHeight: 1.4,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: 'token:color.primary',
+                },
+            },
+        },
+    },
     style: ({ level }) => ({
         base: {
             margin: '0',

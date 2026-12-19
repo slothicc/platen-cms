@@ -25,5 +25,31 @@ export default defineBlock({
     styles: ['colour', 'spacing', 'size', 'border', 'effects'],
     accepts: { effects: true },
     starter: { props: { name: 'star' } },
+    variants: {
+        default: { label: 'Default', description: 'In the surrounding text colour.', style: {} },
+        primary: {
+            label: 'Primary',
+            description: 'In the primary colour.',
+            style: { base: { color: 'token:color.primary' } },
+        },
+        muted: {
+            label: 'Muted',
+            description: 'In the softer text colour, for supporting detail.',
+            style: { base: { color: 'token:color.muted' } },
+        },
+        badge: {
+            label: 'Badge',
+            description: 'On a round tinted background in the primary colour, for a feature list.',
+            style: {
+                base: {
+                    boxSizing: 'content-box',
+                    padding: '0.6em',
+                    color: 'token:color.primary',
+                    backgroundColor: 'token:color.subtle',
+                    borderRadius: 'token:radius.pill',
+                },
+            },
+        },
+    },
     style: () => ({ base: { display: 'inline-block', width: '1.5em', height: '1.5em', flexShrink: 0 } }),
 });

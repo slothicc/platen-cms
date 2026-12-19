@@ -6,18 +6,11 @@ const paragraph = (text: string) => ({
 const card = (id: string, title: string, text: string) => ({
     id,
     type: 'stack',
+    variant: 'card',
     props: { gap: 'sm' },
-    style: {
-        base: {
-            padding: 'token:spacing.md',
-            borderRadius: 'token:radius.lg',
-            boxShadow: 'token:shadow.card',
-            backgroundColor: 'token:color.surface',
-        },
-    },
     children: [
         { id: `${id}-title`, type: 'heading', props: { level: 3, text: title } },
-        { id: `${id}-text`, type: 'text', props: { content: paragraph(text) } },
+        { id: `${id}-text`, type: 'text', variant: 'small', props: { content: paragraph(text) } },
     ],
 });
 
@@ -39,6 +32,12 @@ export function samplePage(darkScheme: string | undefined) {
                             type: 'stack',
                             props: { gap: 'md' },
                             children: [
+                                {
+                                    id: 'hero-eyebrow',
+                                    type: 'heading',
+                                    variant: 'eyebrow',
+                                    props: { level: 2, text: 'Design tokens' },
+                                },
                                 {
                                     id: 'hero-title',
                                     type: 'heading',

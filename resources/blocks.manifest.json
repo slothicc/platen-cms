@@ -556,7 +556,28 @@
         "effects": true,
         "theme": true
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "The page surface with generous spacing."
+        },
+        {
+          "name": "subtle",
+          "label": "Subtle",
+          "description": "A softly tinted band that sets a section apart without changing the colour scheme."
+        },
+        {
+          "name": "compact",
+          "label": "Compact",
+          "description": "Less vertical spacing, for a band of related content such as logos or a notice."
+        },
+        {
+          "name": "bordered",
+          "label": "Bordered",
+          "description": "A hairline above and below, for a quiet separation between sections."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -624,7 +645,23 @@
         "effects": true,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "No box: just spaces its children."
+        },
+        {
+          "name": "card",
+          "label": "Card",
+          "description": "A raised panel with a border and shadow, for a feature, a plan or a quote."
+        },
+        {
+          "name": "outlined",
+          "label": "Outlined",
+          "description": "A flat panel with a border and no shadow."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -793,7 +830,28 @@
         "effects": false,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "A hairline in the border colour."
+        },
+        {
+          "name": "strong",
+          "label": "Strong",
+          "description": "A heavier rule in the text colour."
+        },
+        {
+          "name": "accent",
+          "label": "Accent",
+          "description": "A short rule in the primary colour, to mark the start of a section."
+        },
+        {
+          "name": "dashed",
+          "label": "Dashed",
+          "description": "A dashed hairline, for a lighter separation."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -814,7 +872,23 @@
         "effects": false,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "Sized by its level."
+        },
+        {
+          "name": "display",
+          "label": "Display",
+          "description": "A large statement heading, such as the title of a hero. Use it once per page."
+        },
+        {
+          "name": "eyebrow",
+          "label": "Eyebrow",
+          "description": "A small, spaced-out label that sits above a heading to name its topic."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -851,7 +925,23 @@
         "effects": false,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "Body text at a comfortable reading width."
+        },
+        {
+          "name": "lead",
+          "label": "Lead",
+          "description": "A larger introduction under a heading, in a softer colour."
+        },
+        {
+          "name": "small",
+          "label": "Small",
+          "description": "Fine print, captions and notes."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1208,7 +1298,28 @@
         "effects": true,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "Softly rounded corners."
+        },
+        {
+          "name": "rounded",
+          "label": "Rounded",
+          "description": "Large rounded corners, for a friendlier feel."
+        },
+        {
+          "name": "circle",
+          "label": "Circle",
+          "description": "A round crop, for a portrait or an avatar."
+        },
+        {
+          "name": "framed",
+          "label": "Framed",
+          "description": "A border and shadow, so the image lifts off the page."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1300,9 +1411,14 @@
           "description": "A supporting action next to a primary one."
         },
         {
+          "name": "ghost",
+          "label": "Ghost",
+          "description": "A button with no fill, for a quiet action on a busy background."
+        },
+        {
           "name": "link",
           "label": "Link",
-          "description": null
+          "description": "Looks like an inline link, for an action that should not compete with the content."
         }
       ],
       "props": {
@@ -1347,7 +1463,28 @@
         "effects": true,
         "theme": false
       },
-      "variants": [],
+      "variants": [
+        {
+          "name": "default",
+          "label": "Default",
+          "description": "In the surrounding text colour."
+        },
+        {
+          "name": "primary",
+          "label": "Primary",
+          "description": "In the primary colour."
+        },
+        {
+          "name": "muted",
+          "label": "Muted",
+          "description": "In the softer text colour, for supporting detail."
+        },
+        {
+          "name": "badge",
+          "label": "Badge",
+          "description": "On a round tinted background in the primary colour, for a feature list."
+        }
+      ],
       "props": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

@@ -115,9 +115,24 @@ fn variants_must_exist() {
         paths(page(json!([
             { "id": "b", "type": "button", "variant": "huge", "props": { "label": "Go", "href": "/" } },
             { "id": "h", "type": "heading", "variant": "primary", "props": { "text": "Hi" } },
+            { "id": "s", "type": "spacer", "variant": "default" },
         ]))),
-        ["/blocks/0/variant", "/blocks/1/variant"]
+        ["/blocks/0/variant", "/blocks/1/variant", "/blocks/2/variant"]
     );
+}
+
+#[test]
+fn built_in_blocks_offer_variants_that_content_may_use() {
+    let used = json!([
+        { "id": "a", "type": "heading", "variant": "display", "props": { "text": "Hi" } },
+        { "id": "b", "type": "text", "variant": "lead", "props": { "content": { "type": "doc", "content": [] } } },
+        { "id": "c", "type": "stack", "variant": "card", "props": {} },
+        { "id": "d", "type": "section", "variant": "subtle", "props": {} },
+        { "id": "e", "type": "divider", "variant": "accent", "props": {} },
+        { "id": "f", "type": "button", "variant": "ghost", "props": { "label": "Go", "href": "/" } },
+    ]);
+
+    assert!(blocks::validate(&page(used)).is_ok());
 }
 
 #[test]

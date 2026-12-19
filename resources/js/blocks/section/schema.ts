@@ -27,6 +27,26 @@ export default defineBlock({
     props,
     accepts: { children: true, effects: true, theme: true },
     starter: { children: [{ type: 'container', children: [{ type: 'heading', props: { text: 'Section heading' } }] }] },
+    variants: {
+        default: { label: 'Default', description: 'The page surface with generous spacing.', style: {} },
+        subtle: {
+            label: 'Subtle',
+            description: 'A softly tinted band that sets a section apart without changing the colour scheme.',
+            style: { base: { backgroundColor: 'token:color.subtle' } },
+        },
+        compact: {
+            label: 'Compact',
+            description: 'Less vertical spacing, for a band of related content such as logos or a notice.',
+            style: { base: { paddingBlock: 'token:spacing.xl' } },
+        },
+        bordered: {
+            label: 'Bordered',
+            description: 'A hairline above and below, for a quiet separation between sections.',
+            style: {
+                base: { borderTop: '1px solid token:color.border', borderBottom: '1px solid token:color.border' },
+            },
+        },
+    },
     style: ({ background }) => ({
         base: {
             paddingBlock: 'token:spacing.section',

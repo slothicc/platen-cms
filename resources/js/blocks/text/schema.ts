@@ -68,5 +68,25 @@ export default defineBlock({
             },
         },
     },
+    variants: {
+        default: { label: 'Default', description: 'Body text at a comfortable reading width.', style: {} },
+        lead: {
+            label: 'Lead',
+            description: 'A larger introduction under a heading, in a softer colour.',
+            style: {
+                base: {
+                    fontSize: 'calc(token:type.body * 1.25)',
+                    lineHeight: 1.5,
+                    color: 'token:color.muted',
+                    maxWidth: '60ch',
+                },
+            },
+        },
+        small: {
+            label: 'Small',
+            description: 'Fine print, captions and notes.',
+            style: { base: { fontSize: 'token:type.small', color: 'token:color.muted' } },
+        },
+    },
     style: () => ({ base: { maxWidth: '68ch' } }),
 });

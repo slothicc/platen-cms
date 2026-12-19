@@ -37,5 +37,29 @@ export default defineBlock({
     props,
     styles: ['typography', 'spacing', 'size', 'border', 'effects'],
     accepts: { effects: true },
+    variants: {
+        default: { label: 'Default', description: 'Softly rounded corners.', style: {} },
+        rounded: {
+            label: 'Rounded',
+            description: 'Large rounded corners, for a friendlier feel.',
+            style: { base: { borderRadius: 'token:radius.lg' } },
+        },
+        circle: {
+            label: 'Circle',
+            description: 'A round crop, for a portrait or an avatar.',
+            style: { base: { aspectRatio: '1 / 1', borderRadius: 'token:radius.pill' } },
+        },
+        framed: {
+            label: 'Framed',
+            description: 'A border and shadow, so the image lifts off the page.',
+            style: {
+                base: {
+                    border: '1px solid token:color.border',
+                    borderRadius: 'token:radius.lg',
+                    boxShadow: 'token:shadow.card',
+                },
+            },
+        },
+    },
     style: () => ({ base: { margin: '0', overflow: 'hidden', borderRadius: 'token:radius.md' } }),
 });

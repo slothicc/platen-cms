@@ -31,6 +31,33 @@ export default defineBlock({
         'text and buttons. For two-dimensional layouts use a grid.',
     props,
     accepts: { children: true, effects: true },
+    variants: {
+        default: { label: 'Default', description: 'No box: just spaces its children.', style: {} },
+        card: {
+            label: 'Card',
+            description: 'A raised panel with a border and shadow, for a feature, a plan or a quote.',
+            style: {
+                base: {
+                    padding: 'token:spacing.md',
+                    backgroundColor: 'token:color.surface',
+                    border: '1px solid token:color.border',
+                    borderRadius: 'token:radius.lg',
+                    boxShadow: 'token:shadow.card',
+                },
+            },
+        },
+        outlined: {
+            label: 'Outlined',
+            description: 'A flat panel with a border and no shadow.',
+            style: {
+                base: {
+                    padding: 'token:spacing.md',
+                    border: '1px solid token:color.border',
+                    borderRadius: 'token:radius.lg',
+                },
+            },
+        },
+    },
     style: ({ direction, gap, align, justify, wrap }) => ({
         base: {
             display: 'flex',
