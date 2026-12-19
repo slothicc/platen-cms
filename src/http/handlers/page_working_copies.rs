@@ -18,11 +18,19 @@ pub async fn update(
     page: Document,
     request: Request,
 ) -> laravel::Result<Json<Value>> {
-    user.authorize(DocumentPolicy::update, &page).await?;
-    laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+    authorize(&user, &page).await?;
 
     let input: Autosave = raw_json::parse(&request)?;
     let copy = content::autosave(&page, &user, input.base_revision_id, input.content).await?;
 
     Ok(Json(json!({ "savedAt": copy.updated_at })))
+}
+
+/// Pages are edited by anyone who can edit; patterns, which every page may use, by designers.
+pub(super) async fn authorize(user: &User, document: &Document) -> laravel::Result<()> {
+    match document.kind {
+        DocumentKind::Page => user.authorize(DocumentPolicy::update, document).await,
+        DocumentKind::Pattern => user.authorize(DocumentPolicy::design, ()).await,
+        _ => laravel::abort_unless(false, 404),
+    }
 }

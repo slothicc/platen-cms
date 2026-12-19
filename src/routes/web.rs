@@ -5,8 +5,8 @@ use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
     collection_records, collections, dashboard, document_locks, heartbeats, home, lock_requests, media, media_search,
-    new_passwords, page_revisions, page_working_copies, pages, password_reset_links, profile, profile_password,
-    record_working_copies, sessions, theme_working_copies, themes, users,
+    new_passwords, page_revisions, page_working_copies, pages, password_reset_links, patterns, profile,
+    profile_password, record_working_copies, sessions, theme_working_copies, themes, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -38,6 +38,15 @@ pub fn routes(route: &mut Router) {
             route
                 .get("/pages/{document}/revisions/{revision}", page_revisions::show)
                 .scope_bindings();
+
+            route.get("/patterns", patterns::index);
+            route.get("/patterns/create", patterns::create);
+            route.post("/patterns", patterns::store);
+            route.put("/patterns/{document}", patterns::update);
+            route.delete("/patterns/{document}", patterns::destroy);
+            route.get("/patterns/{document}/edit", patterns::edit);
+            route.put("/patterns/{document}/working-copy", page_working_copies::update);
+            route.post("/patterns/{document}/revisions", page_revisions::store);
 
             resource!(collections).except([Action::Show]);
             route.scope_bindings().group(|route| {

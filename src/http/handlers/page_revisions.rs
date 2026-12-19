@@ -6,9 +6,13 @@ use serde_json::Value;
 
 use crate::actions::content::{self, StaleRevision};
 use crate::actions::locking::Locked;
-use crate::actions::theme;
+use crate::actions::{patterns as pattern_library, theme};
 use crate::blocks::InvalidContent;
-use crate::http::{content_errors, handlers::pages, raw_json, toast};
+use crate::http::{
+    content_errors,
+    handlers::{page_working_copies, pages, patterns},
+    raw_json, toast,
+};
 use crate::models::{AuthorType, Collection, Document, DocumentKind, DocumentPolicy, Revision, User};
 
 #[derive(Deserialize)]
@@ -25,8 +29,7 @@ pub async fn store(
     page: Document,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    user.authorize(DocumentPolicy::update, &page).await?;
-    laravel::abort_unless(page.kind == DocumentKind::Page, 404)?;
+    page_working_copies::authorize(&user, &page).await?;
 
     let input: NewRevision = raw_json::parse(&request)?;
     let message = input
@@ -49,7 +52,10 @@ pub async fn store(
         Err(error) => return Err(error),
     }
 
-    Ok(redirect!(pages::edit, &page))
+    match page.kind {
+        DocumentKind::Pattern => Ok(redirect!(patterns::edit, &page)),
+        _ => Ok(redirect!(pages::edit, &page)),
+    }
 }
 
 /// Shows content problems on the editor's form, keyed by their path (`content.blocks.0.props.level`).
@@ -84,6 +90,6 @@ pub async fn show(
 
     Ok(inertia::render(
         "pages/revisions/Show",
-        props! { page, revision, author, changes, fields, siteTheme => theme::site().await? },
+        props! { page, revision, author, changes, fields, patterns => pattern_library::library().await?, siteTheme => theme::site().await? },
     ))
 }

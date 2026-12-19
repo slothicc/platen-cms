@@ -20,7 +20,7 @@ async fn new_document(author: &User, kind: DocumentKind, slug: &str) -> laravel:
 async fn everyone_can_list_pages(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().role(Role::Viewer).create().await?;
     new_document(&viewer, DocumentKind::Page, "about").await?;
-    new_document(&viewer, DocumentKind::Pattern, "hero").await?;
+    new_document(&viewer, DocumentKind::Region, "hero").await?;
 
     app.get("/admin/pages")
         .acting_as(&viewer)
@@ -77,7 +77,7 @@ async fn authors_can_create_pages(app: Application) -> laravel::Result<()> {
 async fn page_slugs_must_be_well_formed_and_unused_by_other_pages(app: Application) -> laravel::Result<()> {
     let editor = User::factory().role(Role::Editor).create().await?;
     new_document(&editor, DocumentKind::Page, "taken").await?;
-    new_document(&editor, DocumentKind::Pattern, "free").await?;
+    new_document(&editor, DocumentKind::Region, "free").await?;
 
     for slug in ["", "has space", "-leading", "trailing/", "double--dash", "taken"] {
         app.post("/admin/pages")
@@ -122,9 +122,9 @@ async fn a_page_shows_its_revision_history(app: Application) -> laravel::Result<
 #[laravel::test]
 async fn only_pages_are_shown_on_page_screens(app: Application) -> laravel::Result<()> {
     let editor = User::factory().create().await?;
-    let pattern = new_document(&editor, DocumentKind::Pattern, "hero").await?;
+    let region = new_document(&editor, DocumentKind::Region, "hero").await?;
 
-    app.get(format!("/admin/pages/{}", pattern.id))
+    app.get(format!("/admin/pages/{}", region.id))
         .acting_as(&editor)
         .await
         .assert_not_found();
