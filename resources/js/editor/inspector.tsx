@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { isBound } from '@/blocks/binding';
 import { anchorPattern, type BlockDefinition, type StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
+import type { ThemeOverrides } from '@/blocks/tokens';
 import { findBlock as findDefinition } from '@/blocks/registry';
 import { mergeStyles } from '@/blocks/style';
 import { Alert } from '@/components/ui/alert';
@@ -20,6 +21,7 @@ import { PropsForm } from './props-form';
 import type { Device } from './responsive';
 import { StylePanel } from './style-panel';
 import { StyleTab } from './style-tab';
+import { ThemeOverridesEditor } from './theme-overrides';
 
 type InspectorProps = {
     block: BlockNode;
@@ -29,6 +31,7 @@ type InspectorProps = {
     onVariant: (variant: string | undefined) => void;
     onAnchor: (anchor: string | undefined, key: string) => void;
     onStyle: (style: StyleObject | undefined, key: string) => void;
+    onTheme: (theme: ThemeOverrides | undefined) => void;
     /** The page values props can show instead of typed ones. */
     binding: BindingContext;
     device: Device;
@@ -43,6 +46,7 @@ export function Inspector({
     onVariant,
     onAnchor,
     onStyle,
+    onTheme,
     binding,
     device,
     onDevice,
@@ -170,6 +174,27 @@ export function Inspector({
                             </p>
                         </div>
                         <StylePanel style={block.style} scope={block.id} onChange={onStyle} />
+                        {definition.accepts?.theme && (
+                            <div className="mt-2 grid gap-3 border-t pt-4">
+                                <div>
+                                    <h3 className="text-[13px] font-semibold">Theme overrides</h3>
+                                    <p className="text-[13px] text-muted-foreground">
+                                        Change tokens for everything inside this block. Everything else follows the page
+                                        and site themes.
+                                    </p>
+                                </div>
+                                <ThemeOverridesEditor
+                                    value={block.theme}
+                                    onChange={onTheme}
+                                    problems={errors
+                                        .filter((error) => error.field.startsWith('theme'))
+                                        .map((error) => ({
+                                            path: error.field.split('.').slice(1).join('.'),
+                                            message: error.message,
+                                        }))}
+                                />
+                            </div>
+                        )}
                     </TabsContent>
                 </Tabs>
             ) : (

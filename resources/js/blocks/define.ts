@@ -187,6 +187,8 @@ export type BlockDefinition<Props extends z.ZodType = z.ZodType> = {
         children?: boolean | string[];
         bindings?: boolean;
         effects?: boolean;
+        /** A partial theme that applies to what is inside the block, such as a section on another palette. */
+        theme?: boolean;
     };
     /** Needs client-side JavaScript on the published site. */
     interactive?: boolean;

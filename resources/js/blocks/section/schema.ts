@@ -22,9 +22,10 @@ export default defineBlock({
     version: 1,
     description:
         'A full-width band of the page with its own colour scheme and background, and generous vertical spacing. ' +
-        'Pages are a sequence of sections. Put a container inside to keep content at a comfortable width.',
+        'Pages are a sequence of sections. Put a container inside to keep content at a comfortable width. ' +
+        'A section may set `theme` to override some theme tokens, such as another primary colour, for everything inside it.',
     props,
-    accepts: { children: true, effects: true },
+    accepts: { children: true, effects: true, theme: true },
     starter: { children: [{ type: 'container', children: [{ type: 'heading', props: { text: 'Section heading' } }] }] },
     style: ({ background }) => ({
         base: {

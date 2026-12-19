@@ -42,6 +42,7 @@ const manifest = {
             children: block.accepts?.children ?? false,
             bindings: block.accepts?.bindings ?? false,
             effects: block.accepts?.effects ?? false,
+            theme: block.accepts?.theme ?? false,
         },
         variants: Object.entries(block.variants ?? {}).map(([name, variant]) => ({
             name,

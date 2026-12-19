@@ -332,6 +332,9 @@ function Editor({
                     key,
                 })
             }
+            onTheme={(theme) =>
+                change((blocks) => updateBlock(blocks, selected.id, (block) => withField(block, 'theme', theme)))
+            }
             binding={binding}
             device={device}
             onDevice={setDevice}
@@ -348,6 +351,12 @@ function Editor({
             }
             onTemplate={(template) => dispatch({ type: 'change', change: (current) => ({ ...current, template }) })}
             onMeta={(meta, key) => dispatch({ type: 'change', key, change: (current) => ({ ...current, meta }) })}
+            onTheme={(theme) =>
+                dispatch({
+                    type: 'change',
+                    change: ({ theme: _previous, ...current }) => (theme ? { ...current, theme } : current),
+                })
+            }
         />
     );
 
@@ -506,6 +515,7 @@ function Editor({
                             ) : (
                                 <Canvas
                                     blocks={content.blocks}
+                                    theme={content.theme}
                                     width={device}
                                     selectedId={selectedId}
                                     editing={editing}
@@ -621,7 +631,7 @@ function ReadOnlyPage({ page, draft, workingCopy, lock, fields }: Props) {
                         This page has no blocks yet.
                     </div>
                 ) : (
-                    <BlockPreview blocks={content.blocks} width={device} scope={scope} />
+                    <BlockPreview blocks={content.blocks} width={device} scope={scope} theme={content.theme} />
                 )}
             </main>
         </div>

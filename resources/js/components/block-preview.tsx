@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { AssetsProvider, mediaIds } from '@/blocks/assets';
 import { type BindingScope, prepareBlocks } from '@/blocks/document';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
-import { baseCss, fontFaceCss, tokensCss } from '@/blocks/tokens';
+import { baseCss, fontFaceCss, overrideCss, type ThemeOverrides, tokensCss } from '@/blocks/tokens';
 import { useFontFiles, useTokens } from '@/blocks/tokens-context';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useMediaItems } from '@/media/library';
@@ -58,6 +58,8 @@ type BlockPreviewProps = {
     scope?: BindingScope;
     /** A colour scheme from the theme to show the whole page in. */
     scheme?: string;
+    /** The page's own token overrides. */
+    theme?: ThemeOverrides;
 };
 
 /**
@@ -73,16 +75,15 @@ export function BlockPreview({
     overlay,
     scope,
     scheme,
+    theme,
 }: BlockPreviewProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
     const tokens = useTokens();
-    const prepared = useMemo(
-        () => prepareBlocks(blocks, tokens.breakpoints, scope),
-        [blocks, tokens.breakpoints, scope],
-    );
+    const prepared = useMemo(() => prepareBlocks(blocks, tokens, scope), [blocks, tokens, scope]);
     const fontFiles = useFontFiles();
+    const pageOverrides = useMemo(() => overrideCss('.pb-root', theme, tokens), [theme, tokens]);
     const themeCss = useMemo(() => fontFaceCss(tokens, fontFiles) + tokensCss(tokens), [tokens, fontFiles]);
     const { items: assets } = useMediaItems(mediaIds(prepared.blocks));
 
@@ -138,7 +139,7 @@ export function BlockPreview({
             {body &&
                 createPortal(
                     <>
-                        <style>{themeCss + baseCss + prepared.css + frameCss}</style>
+                        <style>{themeCss + baseCss + pageOverrides + prepared.css + frameCss}</style>
                         <AssetsProvider value={assets}>
                             <BlockTree blocks={prepared.blocks} override={override} />
                         </AssetsProvider>

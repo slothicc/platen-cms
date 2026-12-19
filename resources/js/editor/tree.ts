@@ -1,5 +1,6 @@
 import type { Starter } from '../blocks/define.ts';
 import type { BlockNode } from '../blocks/document.ts';
+import type { ThemeOverrides } from '../blocks/tokens.ts';
 import { findBlock as findDefinition } from '../blocks/registry.ts';
 
 export type PageContent = {
@@ -8,6 +9,8 @@ export type PageContent = {
     meta: Record<string, unknown>;
     /** Values for the fields the Pages collection gives every page. */
     fields?: Record<string, unknown>;
+    /** Token overrides for the whole page. */
+    theme?: ThemeOverrides;
     blocks: BlockNode[];
 };
 
@@ -226,7 +229,7 @@ export function withoutEmptyStyles(blocks: BlockNode[]): BlockNode[] {
 }
 
 /** Sets an optional field on a block, or removes it when `value` is `undefined`. */
-export function withField<Key extends 'variant' | 'anchor' | 'style'>(
+export function withField<Key extends 'variant' | 'anchor' | 'style' | 'theme'>(
     block: BlockNode,
     key: Key,
     value: BlockNode[Key],

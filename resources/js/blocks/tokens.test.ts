@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
 
-import { defaultTokens, fontFaceCss, resolvedTokens, tailwindThemeCss, type Tokens, tokensCss } from './tokens.ts';
+import {
+    defaultTokens,
+    fontFaceCss,
+    overrideCss,
+    resolvedTokens,
+    tailwindThemeCss,
+    type Tokens,
+    tokensCss,
+} from './tokens.ts';
 
 const withTokens = (change: (tokens: Tokens) => void) => {
     const tokens = structuredClone(defaultTokens);
@@ -96,4 +104,65 @@ test('urls and names that could break out of the font-face are not used', () => 
     tokens.fonts.heading!.family = 'Fraunces";}body{display:none';
     expect(fontFaceCss(tokens, { 12: '/a.woff2' })).toBe('');
     expect(resolvedTokens(tokens).font.heading).toBe('serif');
+});
+
+test('overrides scope the changed tokens to a selector', () => {
+    const css = overrideCss('[data-block="promo"]', {
+        spacing: { section: '3rem' },
+        fonts: { heading: { stack: 'Georgia, serif' } },
+        radius: { 'extra-large': '3rem' },
+    });
+
+    expect(css).toBe(
+        '[data-block="promo"]{--font-heading:Georgia, serif;--spacing-section:3rem;--radius-extra-large:3rem;}',
+    );
+    expect(overrideCss('.pb-root', undefined)).toBe('');
+    expect(overrideCss('.pb-root', {})).toBe('');
+});
+
+test('a type scale override works the sizes out again from the merged scale', () => {
+    const css = overrideCss('.pb-root', { type: { ratio: [1.25, 1.5], steps: { h1: 7 } } });
+
+    expect(css).toContain('--type-h1:clamp(');
+    expect(css).toContain('--type-body:clamp(1rem,');
+    expect(css).not.toContain('--type-display:clamp(1.2');
+});
+
+test('colour overrides follow the scheme and leave the site colour elsewhere', () => {
+    const css = overrideCss('[data-block="promo"]', { schemes: { light: { primary: '#0f766e' } } });
+
+    expect(css).toContain('[data-block="promo"]{--color-primary:#0f766e;');
+    // The dark scheme keeps the site's own primary rather than the light override leaking into it...
+    expect(css).toContain(
+        '[data-block="promo"][data-scheme="dark"],[data-block="promo"] [data-scheme="dark"],[data-scheme="dark"] [data-block="promo"]{--color-primary:#818cf8;',
+    );
+
+    const dark = overrideCss('.pb-root', { schemes: { dark: { primary: '#2dd4bf' } } });
+    expect(dark).toContain('.pb-root{--color-primary:#4f46e5;');
+    expect(dark).toContain('{--color-primary:#2dd4bf;');
+});
+
+test('tokens built from colours are declared again where the colours change', () => {
+    const css = overrideCss('.pb-root', { schemes: { light: { primary: '#0f766e' } } });
+
+    expect(css).toContain('--gradient-aurora:linear-gradient(120deg, var(--color-primary), #ec4899);');
+    expect(overrideCss('.pb-root', { spacing: { md: '2rem' } })).not.toContain('--gradient');
+    expect(
+        overrideCss('.pb-root', {
+            schemes: { light: { primary: '#0f766e' } },
+            gradient: { aurora: 'linear-gradient(red, blue)' },
+        }),
+    ).toContain('--gradient-aurora:linear-gradient(red, blue);');
+});
+
+test('unsafe override values and names are left out', () => {
+    const css = overrideCss('.pb-root', {
+        spacing: { md: '1rem;}body{display:none', 'Bad Name': '1rem', sm: '2rem' },
+        schemes: { 'dark"]{x:y': { primary: '#000' } },
+    });
+
+    expect(css).not.toContain('display:none');
+    expect(css).not.toContain('Bad Name');
+    expect(css).not.toContain('x:y');
+    expect(css).toContain('--spacing-sm:2rem;');
 });

@@ -120,6 +120,99 @@ export function tokensCss(tokens: Tokens = defaultTokens) {
     return `:root{${root}}${schemes}`;
 }
 
+/** A partial theme set on a page or a section. It names only what changes for what is inside it. */
+export type ThemeOverrides = {
+    schemes?: Record<string, Record<string, string>>;
+    fonts?: Record<string, { stack: string }>;
+    type?: Partial<Tokens['type']>;
+    spacing?: Record<string, string>;
+    radius?: Record<string, string>;
+    shadow?: Record<string, string>;
+    gradient?: Record<string, string>;
+    container?: Record<string, string>;
+    duration?: Record<string, string>;
+    easing?: Record<string, string>;
+};
+
+const overridableGroups = ['spacing', 'radius', 'shadow', 'gradient', 'container', 'duration', 'easing'] as const;
+
+/** Whether a token's value reads other tokens, so it has to be worked out again where they change. */
+const dependsOnVariables = (value: string) => value.includes('var(--');
+
+/**
+ * Scoped CSS that applies a page's or section's overrides to everything inside `selector`. Colours follow
+ * the scheme in force: an override for `dark` applies where the dark scheme does, and colours it leaves out
+ * keep the site's. Tokens built from colours, such as gradients, are declared again in the scope so they
+ * pick up the overridden colours.
+ */
+export function overrideCss(selector: string, overrides: ThemeOverrides | undefined, tokens: Tokens = defaultTokens) {
+    if (!overrides || typeof overrides !== 'object') {
+        return '';
+    }
+
+    const merged: Tokens = {
+        ...tokens,
+        type: {
+            ...tokens.type,
+            ...overrides.type,
+            steps: { ...tokens.type.steps, ...overrides.type?.steps },
+        },
+        ...Object.fromEntries(overridableGroups.map((group) => [group, { ...tokens[group], ...overrides[group] }])),
+    };
+    const groups = resolvedTokens(merged);
+    const own = (group: (typeof overridableGroups)[number]) => overrides[group] ?? {};
+
+    const plain = [
+        ...Object.entries(overrides.fonts ?? {}).flatMap(([name, font]) => variables('font', { [name]: font.stack })),
+        ...(overrides.type ? variables('type', groups.type) : []),
+        ...overridableGroups.flatMap((group) => variables(group, own(group))),
+    ];
+
+    const overridden = new Set(Object.values(overrides.schemes ?? {}).flatMap((colours) => Object.keys(colours)));
+    const dependents =
+        overridden.size === 0
+            ? []
+            : overridableGroups.flatMap((group) =>
+                  variables(
+                      group,
+                      Object.fromEntries(
+                          Object.entries(merged[group]).filter(
+                              ([name, value]) => dependsOnVariables(value) && !(name in own(group)),
+                          ),
+                      ),
+                  ),
+              );
+
+    const colours = (scheme: string) =>
+        variables(
+            'color',
+            Object.fromEntries(
+                [...overridden].flatMap((name) => {
+                    const value =
+                        overrides.schemes?.[scheme]?.[name] ??
+                        tokens.schemes[scheme]?.[name] ??
+                        tokens.schemes.light?.[name];
+                    return value === undefined ? [] : [[name, value]];
+                }),
+            ),
+        );
+
+    const rules = [`${selector}{${[...plain, ...colours('light'), ...dependents].join('')}}`];
+
+    if (overridden.size > 0) {
+        const schemes = new Set([...Object.keys(tokens.schemes), ...Object.keys(overrides.schemes ?? {})]);
+        for (const scheme of [...schemes].filter((name) => name !== 'light' && namePattern.test(name))) {
+            const where = `[data-scheme="${scheme}"]`;
+            // The scope may carry the scheme itself, sit inside it, or hold a block that switches to it...
+            rules.push(
+                `${selector}${where},${selector} ${where},${where} ${selector}{${[...colours(scheme), ...dependents].join('')}}`,
+            );
+        }
+    }
+
+    return rules.filter((rule) => !rule.endsWith('{}')).join('');
+}
+
 /**
  * The tokens as a Tailwind v4 `@theme` block, so a code block's utilities (`bg-primary`, `p-md`, `text-h1`,
  * `rounded-lg`) draw on the site's tokens and nothing else: Tailwind's own palette and scales are cleared.

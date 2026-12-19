@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::style::escape;
 use super::{Children, Registry, SCHEMA_VERSION, registry, style};
+use crate::theme;
 
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[a-z0-9]+(-[a-z0-9]+)*\z").unwrap());
 static BLOCK_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[A-Za-z0-9_-]{1,64}\z").unwrap());
@@ -16,9 +17,9 @@ static ANCHOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[a-z][a-z0-9]*(
 static BIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\Arecord(\.[a-z][a-z0-9_]{0,63}){1,4}\z").unwrap());
 
 const MAX_DEPTH: usize = 24;
-const ENVELOPE_KEYS: [&str; 5] = ["schema_version", "template", "meta", "fields", "blocks"];
-const BLOCK_KEYS: [&str; 9] = [
-    "id", "type", "props", "variant", "anchor", "style", "children", "binding", "effects",
+const ENVELOPE_KEYS: [&str; 6] = ["schema_version", "template", "theme", "meta", "fields", "blocks"];
+const BLOCK_KEYS: [&str; 10] = [
+    "id", "type", "props", "variant", "anchor", "style", "theme", "children", "binding", "effects",
 ];
 
 /// One problem with a document's content, located by a JSON Pointer such as `/blocks/0/props/level`.
@@ -118,6 +119,10 @@ impl Validator<'_> {
         if !template.is_some_and(|name| templates.iter().any(|known| known == name)) {
             self.errors
                 .add("/template", format!("must be one of: {}", templates.join(", ")));
+        }
+
+        if let Some(theme) = content.get("theme") {
+            self.overrides(theme, "/theme");
         }
 
         match content.get("meta") {
@@ -260,6 +265,17 @@ impl Validator<'_> {
             style::validate(&registry.style, style, &format!("{path}/style"), self.errors);
         }
 
+        if let Some(theme) = block.get("theme") {
+            if definition.theme {
+                self.overrides(theme, &format!("{path}/theme"));
+            } else {
+                self.errors.add(
+                    &format!("{path}/theme"),
+                    format!("`{block_type}` blocks can't override the theme"),
+                );
+            }
+        }
+
         if block.contains_key("binding") && !definition.bindings {
             self.errors.add(
                 &format!("{path}/binding"),
@@ -298,6 +314,12 @@ impl Validator<'_> {
             }
             Some(_) => self.errors.add(&format!("{path}/children"), "must be a list of blocks"),
             None => {}
+        }
+    }
+
+    fn overrides(&mut self, overrides: &Value, path: &str) {
+        for error in theme::validate_overrides(overrides, path) {
+            self.errors.add(&error.path, error.message);
         }
     }
 

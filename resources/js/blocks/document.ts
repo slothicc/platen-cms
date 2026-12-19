@@ -1,7 +1,8 @@
 import { type DataField, type DataRecord, fieldLabel, isBound, lookup } from './binding.ts';
 import type { BlockDefinition, StyleObject } from './define.ts';
 import { findBlock } from './registry.ts';
-import { type Breakpoints, compileStyle, defaultBreakpoints, mergeStyles } from './style.ts';
+import { compileStyle, mergeStyles } from './style.ts';
+import { defaultTokens, overrideCss, type ThemeOverrides, type Tokens } from './tokens.ts';
 
 export type BlockNode = {
     id: string;
@@ -11,6 +12,8 @@ export type BlockNode = {
     /** Rendered as the block's HTML `id`, so links can jump to it. */
     anchor?: string;
     style?: StyleObject;
+    /** Token overrides for everything inside the block. */
+    theme?: ThemeOverrides;
     children?: BlockNode[];
     effects?: string[];
 };
@@ -93,7 +96,7 @@ function parseProps(definition: BlockDefinition, props: unknown, bound: string[]
  * Parses a block tree for rendering and compiles its CSS. Blocks that fail validation are kept as
  * placeholders rather than thrown away, because previews also show unsaved, possibly invalid, content.
  */
-export function prepareBlocks(blocks: unknown, sizes: Breakpoints = defaultBreakpoints, scope?: BindingScope) {
+export function prepareBlocks(blocks: unknown, tokens: Tokens = defaultTokens, scope?: BindingScope) {
     const css: string[] = [];
 
     const prepare = (nodes: unknown): PreparedBlock[] =>
@@ -134,7 +137,8 @@ export function prepareBlocks(blocks: unknown, sizes: Breakpoints = defaultBreak
             const variants = Object.entries(definition.variants ?? {});
             const variant = (node.variant && definition.variants?.[node.variant]) || variants[0]?.[1];
             const style = mergeStyles(definition.style?.(parsed.data), variant?.style, node.style);
-            css.push(compileStyle(blockSelector(node.id), style, sizes));
+            css.push(compileStyle(blockSelector(node.id), style, tokens.breakpoints));
+            css.push(overrideCss(blockSelector(node.id), node.theme, tokens));
 
             return {
                 id: node.id,

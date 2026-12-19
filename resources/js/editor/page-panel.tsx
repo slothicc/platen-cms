@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useMemo } from 'react';
 
 import { pageMeta, templates } from '@/blocks/page';
+import type { ThemeOverrides } from '@/blocks/tokens';
 import { recordFields } from '@/collections/record-fields';
 import type { SchemaField } from '@/collections/schema';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import type { PageDocument, SharedProps } from '@/types';
 
 import { fieldProblems, fieldsFor } from './fields';
 import { PropsForm } from './props-form';
+import { ThemeOverridesEditor } from './theme-overrides';
 import type { PageContent } from './tree';
 
 type PagePanelProps = {
@@ -24,10 +26,21 @@ type PagePanelProps = {
     onFields: (values: Record<string, unknown>, key: string) => void;
     onTemplate: (template: string) => void;
     onMeta: (meta: Record<string, unknown>, key: string) => void;
+    onTheme: (theme: ThemeOverrides | undefined) => void;
 };
 
 /** Settings for the page as a whole, shown when no block is selected. */
-export function PagePanel({ page, content, design, fields, errors, onFields, onTemplate, onMeta }: PagePanelProps) {
+export function PagePanel({
+    page,
+    content,
+    design,
+    fields,
+    errors,
+    onFields,
+    onTemplate,
+    onMeta,
+    onTheme,
+}: PagePanelProps) {
     const { auth } = usePage<SharedProps>().props;
     const formFields = useMemo(() => recordFields(fields), [fields]);
     const metaErrors = { ...fieldProblems(pageMeta, content.meta) };
@@ -132,6 +145,24 @@ export function PagePanel({ page, content, design, fields, errors, onFields, onT
                     {templates[content.template as keyof typeof templates]?.description}
                 </p>
             </Section>
+
+            {design && (
+                <Section
+                    title="Theme overrides"
+                    description="Change tokens for this page only. Everything else follows the site's theme."
+                >
+                    <ThemeOverridesEditor
+                        value={content.theme}
+                        onChange={onTheme}
+                        problems={errors
+                            .filter((error) => error.field.startsWith('theme'))
+                            .map((error) => ({
+                                path: error.field.split('.').slice(1).join('.'),
+                                message: error.message,
+                            }))}
+                    />
+                </Section>
+            )}
 
             <Section title="Search and sharing">
                 <PropsForm

@@ -24,6 +24,18 @@ static FAMILY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[A-Za-z0-9][A-Z
 static WEIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[1-9]00( [1-9]00)?\z").unwrap());
 static LENGTH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A([0-9]+(\.[0-9]+)?)(rem|em|px)\z").unwrap());
 
+const OVERRIDE_KEYS: [&str; 10] = [
+    "schemes",
+    "fonts",
+    "type",
+    "spacing",
+    "radius",
+    "shadow",
+    "gradient",
+    "container",
+    "duration",
+    "easing",
+];
 const MAX_NAMES: usize = 64;
 const MAX_VALUE_LENGTH: usize = 500;
 
@@ -72,7 +84,7 @@ pub fn validate(content: &Value) -> Result<(), InvalidContent> {
             check.known_keys("", theme);
             check.schemes(theme.get("schemes"));
             check.fonts(theme.get("fonts"));
-            check.typography(theme.get("type"));
+            check.typography("", theme.get("type"), false);
             check.breakpoints(theme.get("breakpoints"));
             check.group("/spacing", theme.get("spacing"), &SPACING, css_value);
             for group in ["radius", "shadow", "gradient", "container", "duration", "easing"] {
@@ -83,6 +95,81 @@ pub fn validate(content: &Value) -> Result<(), InvalidContent> {
     }
 
     check.finish()
+}
+
+/// Checks a partial theme set on a page or a section, which applies to what is inside it. It names only
+/// what changes: colours per scheme, fonts as a new fallback stack, the type scale and the other token groups.
+/// Breakpoints can't change for part of a page, and font files belong to the site's theme.
+pub fn validate_overrides(overrides: &Value, path: &str) -> Vec<ContentError> {
+    let mut check = Check::default();
+
+    let Some(object) = overrides.as_object() else {
+        check.add(path, "must be an object of token overrides");
+        return check.0;
+    };
+
+    for key in object.keys().filter(|key| !OVERRIDE_KEYS.contains(&key.as_str())) {
+        check.add(&format!("{path}/{key}"), "can't be overridden here");
+    }
+
+    if let Some(schemes) = object.get("schemes") {
+        let schemes_path = format!("{path}/schemes");
+        if let Some(schemes) = check.object(&schemes_path, Some(schemes)) {
+            for (name, colours) in schemes {
+                let scheme_path = format!("{schemes_path}/{name}");
+                if NAME.is_match(name) {
+                    check.group(&scheme_path, Some(colours), &[], colour);
+                } else {
+                    check.add(&scheme_path, "names use lowercase letters, numbers and dashes");
+                }
+            }
+        }
+    }
+
+    if let Some(fonts) = object.get("fonts") {
+        let fonts_path = format!("{path}/fonts");
+        if let Some(fonts) = check.object(&fonts_path, Some(fonts)) {
+            for (name, font) in fonts {
+                let font_path = format!("{fonts_path}/{name}");
+                let stack = font
+                    .as_object()
+                    .filter(|font| font.len() == 1)
+                    .and_then(|font| font.get("stack"));
+
+                match stack {
+                    _ if !NAME.is_match(name) => {
+                        check.add(&font_path, "names use lowercase letters, numbers and dashes")
+                    }
+                    Some(stack) => {
+                        if let Err(message) = css_value(stack) {
+                            check.add(&format!("{font_path}/stack"), message);
+                        }
+                    }
+                    None => check.add(&font_path, "must be an object with just a stack of fallback fonts"),
+                }
+            }
+        }
+    }
+
+    if object.contains_key("type") {
+        check.typography(path, object.get("type"), true);
+    }
+
+    for group in [
+        "spacing",
+        "radius",
+        "shadow",
+        "gradient",
+        "container",
+        "duration",
+        "easing",
+    ] {
+        if let Some(values) = object.get(group) {
+            check.group(&format!("{path}/{group}"), Some(values), &[], css_value);
+        }
+    }
+
+    check.0
 }
 
 /// The media library files the theme's fonts use, with where each is in the theme.
@@ -271,8 +358,10 @@ impl Check {
         }
     }
 
-    fn typography(&mut self, value: Option<&Value>) {
-        let Some(typography) = self.object("/type", value) else {
+    /// The type scale. An override may leave parts out, since it only changes what it names.
+    fn typography(&mut self, base: &str, value: Option<&Value>, partial: bool) {
+        let path = format!("{base}/type");
+        let Some(typography) = self.object(&path, value) else {
             return;
         };
 
@@ -283,15 +372,20 @@ impl Check {
                 match (min, max) {
                     (Some(min), Some(max)) if min >= 200.0 && max > min && max <= 4000.0 => {}
                     _ => self.add(
-                        "/type/fluid",
+                        &format!("{path}/fluid"),
                         "needs min_vw and max_vw, with the largest viewport wider than the smallest (200 to 4000)",
                     ),
                 }
             }
-            None => self.add("/type/fluid", "must be an object"),
+            None if partial && !typography.contains_key("fluid") => {}
+            None => self.add(&format!("{path}/fluid"), "must be an object"),
         }
 
         for (key, least) in [("base", 0.5), ("ratio", 1.0)] {
+            if partial && !typography.contains_key(key) {
+                continue;
+            }
+
             let pair: Option<Vec<f64>> = typography
                 .get(key)
                 .and_then(Value::as_array)
@@ -301,7 +395,7 @@ impl Check {
             match pair {
                 Some(pair) if pair.iter().all(|number| (least..=4.0).contains(number)) => {}
                 _ => self.add(
-                    &format!("/type/{key}"),
+                    &format!("{path}/{key}"),
                     format!("must be two numbers, for the smallest and largest viewport, between {least} and 4"),
                 ),
             }
@@ -309,29 +403,32 @@ impl Check {
 
         match typography.get("steps").and_then(Value::as_object) {
             Some(steps) => {
-                for name in TYPE_STEPS.iter().filter(|name| !steps.contains_key(**name)) {
-                    self.add(&format!("/type/steps/{name}"), "is needed: blocks use it");
+                if !partial {
+                    for name in TYPE_STEPS.iter().filter(|name| !steps.contains_key(**name)) {
+                        self.add(&format!("{path}/steps/{name}"), "is needed: blocks use it");
+                    }
                 }
                 for (name, step) in steps {
                     let valid = step.as_i64().is_some_and(|step| (-4..=12).contains(&step));
                     if !NAME.is_match(name) {
                         self.add(
-                            &format!("/type/steps/{name}"),
+                            &format!("{path}/steps/{name}"),
                             "names use lowercase letters, numbers and dashes",
                         );
                     } else if !valid {
-                        self.add(&format!("/type/steps/{name}"), "must be a whole number from -4 to 12");
+                        self.add(&format!("{path}/steps/{name}"), "must be a whole number from -4 to 12");
                     }
                 }
             }
-            None => self.add("/type/steps", "must be an object"),
+            None if partial && !typography.contains_key("steps") => {}
+            None => self.add(&format!("{path}/steps"), "must be an object"),
         }
 
         for key in typography
             .keys()
             .filter(|key| !["fluid", "base", "ratio", "steps"].contains(&key.as_str()))
         {
-            self.add(&format!("/type/{key}"), "isn't part of the type scale");
+            self.add(&format!("{path}/{key}"), "isn't part of the type scale");
         }
     }
 

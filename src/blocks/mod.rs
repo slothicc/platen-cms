@@ -60,6 +60,7 @@ pub fn layout(content: &serde_json::Value) -> serde_json::Value {
 
     serde_json::json!({
         "template": content.get("template"),
+        "theme": content.get("theme"),
         "blocks": without_props(content.get("blocks")),
     })
 }
@@ -86,6 +87,7 @@ impl Registry {
                     children: block.accepts.children,
                     bindings: block.accepts.bindings,
                     effects: block.accepts.effects,
+                    theme: block.accepts.theme,
                     variants: block.variants.into_iter().map(|variant| variant.name).collect(),
                     props,
                 };
@@ -138,6 +140,7 @@ pub struct Block {
     children: Children,
     bindings: bool,
     effects: bool,
+    theme: bool,
     variants: Vec<String>,
     props: jsonschema::Validator,
 }
@@ -212,6 +215,7 @@ struct Accepts {
     children: Children,
     bindings: bool,
     effects: bool,
+    theme: bool,
 }
 
 #[derive(Deserialize)]

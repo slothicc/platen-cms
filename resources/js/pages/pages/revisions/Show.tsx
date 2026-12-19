@@ -3,6 +3,7 @@ import { History, LayoutTemplate } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { pageRecord } from '@/blocks/binding';
+import type { ThemeOverrides } from '@/blocks/tokens';
 import type { SchemaField } from '@/collections/schema';
 import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
 import { PageHeader } from '@/components/page-header';
@@ -52,7 +53,7 @@ function readablePath(pointer: string) {
 
 export default function ShowRevision({ page, revision, author, changes, fields }: Props) {
     const [width, setWidth] = useState<PreviewWidth>('desktop');
-    const blocks = (revision.content as { blocks?: unknown[] } | null)?.blocks ?? [];
+    const { blocks = [], theme } = (revision.content ?? {}) as { blocks?: unknown[]; theme?: ThemeOverrides };
     const scope = useMemo(
         () => ({ record: pageRecord(page, revision.content), fields }),
         [page, revision.content, fields],
@@ -83,7 +84,7 @@ export default function ShowRevision({ page, revision, author, changes, fields }
                     </CardHeader>
                     {blocks.length > 0 ? (
                         <div className="bg-muted/40 p-4 sm:p-6">
-                            <BlockPreview blocks={blocks} width={width} scope={scope} />
+                            <BlockPreview blocks={blocks} width={width} scope={scope} theme={theme} />
                         </div>
                     ) : (
                         <EmptyState

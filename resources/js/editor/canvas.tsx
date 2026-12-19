@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { isBound } from '@/blocks/binding';
 import type { BindingScope, BlockNode, PreparedBlock } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
+import type { ThemeOverrides } from '@/blocks/tokens';
 import { BlockPreview, type PreviewWidth } from '@/components/block-preview';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -21,6 +22,8 @@ export type Editing = { id: string; point: Point | null };
 
 type CanvasProps = {
     blocks: BlockNode[];
+    /** The page's token overrides. */
+    theme?: ThemeOverrides;
     width: PreviewWidth;
     selectedId: string | null;
     editing: Editing | null;
@@ -259,6 +262,7 @@ export function Canvas(props: CanvasProps) {
                 frameCss={frameCss}
                 overlay={overlay}
                 scope={props.scope}
+                theme={props.theme}
             />
             {props.after}
         </>

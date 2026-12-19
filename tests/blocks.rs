@@ -276,3 +276,84 @@ fn the_template_and_meta_must_match_the_manifest() {
     valid["meta"] = json!({ "title": "About us", "description": "Who we are.", "noindex": true });
     assert!(blocks::validate(&valid).is_ok());
 }
+
+fn with_theme(page_theme: Value, section_theme: Value) -> Value {
+    let mut content = page(json!([{ "id": "band", "type": "section", "theme": section_theme }]));
+    content["theme"] = page_theme;
+    content
+}
+
+#[test]
+fn pages_and_sections_may_override_theme_tokens() {
+    let overrides = json!({
+        "schemes": { "light": { "primary": "#0f766e" }, "dark": { "primary": "oklch(70% 0.15 180)" } },
+        "fonts": { "heading": { "stack": "Georgia, serif" } },
+        "type": { "ratio": [1.25, 1.4], "steps": { "h1": 6 } },
+        "spacing": { "section": "3rem" },
+        "gradient": { "campaign": "linear-gradient(120deg, var(--color-primary), #f97316)" },
+    });
+
+    assert_eq!(
+        blocks::validate(&with_theme(overrides.clone(), overrides))
+            .map(|_| ())
+            .map_err(|e| e.errors),
+        Ok(())
+    );
+}
+
+#[test]
+fn theme_overrides_are_checked_where_they_are_set() {
+    let bad = json!({
+        "breakpoints": { "md": "50rem" },
+        "schemes": { "light": { "primary": "red; }" } },
+        "fonts": { "heading": { "stack": "serif", "source": 4 } },
+        "type": { "ratio": [0.5, 1.2] },
+        "radius": { "Big": "1rem" },
+        "shadow": "none",
+    });
+
+    let mut found = paths(with_theme(bad.clone(), json!({})));
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            "/theme/breakpoints",
+            "/theme/fonts/heading",
+            "/theme/radius/Big",
+            "/theme/schemes/light/primary",
+            "/theme/shadow",
+            "/theme/type/ratio",
+        ]
+    );
+
+    assert!(
+        paths(with_theme(json!({}), bad))
+            .iter()
+            .all(|path| path.starts_with("/blocks/0/theme/"))
+    );
+}
+
+#[test]
+fn only_sections_take_theme_overrides() {
+    let content = page(
+        json!([{ "id": "h", "type": "heading", "props": { "text": "Hi" }, "theme": { "spacing": { "md": "2rem" } } }]),
+    );
+
+    assert_eq!(paths(content), ["/blocks/0/theme"]);
+}
+
+#[test]
+fn overriding_the_theme_is_part_of_the_layout() {
+    let plain = page(json!([{ "id": "band", "type": "section" }]));
+
+    assert_ne!(
+        blocks::layout(&plain),
+        blocks::layout(&with_theme(json!({ "spacing": { "md": "2rem" } }), json!({})))
+    );
+    assert_ne!(
+        blocks::layout(&plain),
+        blocks::layout(&page(
+            json!([{ "id": "band", "type": "section", "theme": { "spacing": { "md": "2rem" } } }])
+        ))
+    );
+}
