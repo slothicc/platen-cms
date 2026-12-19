@@ -25,13 +25,15 @@ export function BlockPicker({ open, onOpenChange, placement, allowed, onPick }: 
 
     const groups = useMemo(() => {
         const needle = query.trim().toLowerCase();
-        const matches = blockDefinitions.filter(
-            (definition) =>
-                allowed(definition.type) &&
-                (!needle ||
-                    definition.name.toLowerCase().includes(needle) ||
-                    definition.description.toLowerCase().includes(needle)),
-        );
+        const matches = blockDefinitions
+            .filter((definition) => definition.type !== 'pattern')
+            .filter(
+                (definition) =>
+                    allowed(definition.type) &&
+                    (!needle ||
+                        definition.name.toLowerCase().includes(needle) ||
+                        definition.description.toLowerCase().includes(needle)),
+            );
 
         return Object.entries(categories)
             .map(([category, label]) => ({ label, blocks: matches.filter((block) => block.category === category) }))

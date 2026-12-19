@@ -8,6 +8,7 @@ import heading from './heading/schema.ts';
 import icon from './icon/schema.ts';
 import layer from './layer/schema.ts';
 import media from './media/schema.ts';
+import pattern from './pattern/schema.ts';
 import section from './section/schema.ts';
 import shape from './shape/schema.ts';
 import spacer from './spacer/schema.ts';
@@ -29,6 +30,7 @@ export const blockDefinitions: BlockDefinition[] = [
     icon,
     shape,
     embed,
+    pattern,
 ] as BlockDefinition[];
 
 const byType = new Map(blockDefinitions.map((definition) => [definition.type, definition]));

@@ -16,12 +16,15 @@ export function BlockLibrary({ onAdd }: { onAdd: (type: string) => void }) {
 
     const groups = useMemo(() => {
         const needle = query.trim().toLowerCase();
-        const matches = blockDefinitions.filter(
-            (definition) =>
-                !needle ||
-                definition.name.toLowerCase().includes(needle) ||
-                definition.description.toLowerCase().includes(needle),
-        );
+        // Patterns have their own panel, which knows which patterns there are...
+        const matches = blockDefinitions
+            .filter((definition) => definition.type !== 'pattern')
+            .filter(
+                (definition) =>
+                    !needle ||
+                    definition.name.toLowerCase().includes(needle) ||
+                    definition.description.toLowerCase().includes(needle),
+            );
 
         return Object.entries(categories)
             .map(([category, label]) => ({ label, blocks: matches.filter((block) => block.category === category) }))

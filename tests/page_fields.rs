@@ -180,7 +180,7 @@ async fn props_bind_to_fields_pages_have(_app: Application) -> laravel::Result<(
 async fn only_pages_have_fields_to_bind_to(_app: Application) -> laravel::Result<()> {
     let designer = User::factory().admin().create().await?;
     let new = NewDocument {
-        kind: DocumentKind::Pattern,
+        kind: DocumentKind::Region,
         title: "Banner".into(),
         slug: Some("banner".into()),
         content: page(json!({}), json!([heading("record.title")])),

@@ -11,6 +11,7 @@ import Heading from './heading/Block';
 import Icon from './icon/Block';
 import Layer from './layer/Block';
 import Media from './media/Block';
+import Pattern from './pattern/Block';
 import Section from './section/Block';
 import Shape from './shape/Block';
 import Spacer from './spacer/Block';
@@ -34,6 +35,7 @@ const components: Record<string, ComponentType<BlockComponentProps<any>>> = {
     icon: Icon,
     shape: Shape,
     embed: Embed,
+    pattern: Pattern,
 };
 
 /** Lets the editor replace how a block renders, such as with an inline editor. `undefined` keeps the default. */

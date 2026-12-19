@@ -2,6 +2,7 @@ use laravel::db::{self, col};
 use laravel::errors::Status;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -211,6 +212,7 @@ async fn validate(
     match kind {
         DocumentKind::Page => validate_page(content, required).await,
         DocumentKind::Theme => validate_theme(content).await,
+        DocumentKind::Pattern => validate_pattern(content).await,
         DocumentKind::Record => {
             let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
             let references = collections::validate(&collection.schema, content)?;
@@ -261,6 +263,136 @@ async fn validate_theme(content: &Value) -> laravel::Result<()> {
     }
 }
 
+/// A pattern's parameters and blocks. Props bound to record fields are checked against the Pages collection,
+/// since a pattern is used on pages.
+async fn validate_pattern(content: &Value) -> laravel::Result<()> {
+    let bindings = blocks::validate_pattern(content)?;
+    let schema = Collection::pages().await?.schema;
+    let mut errors = Vec::new();
+    check_bindings(&schema, bindings, &mut errors);
+
+    match errors.is_empty() {
+        true => Ok(()),
+        false => Err(InvalidContent { errors }.into()),
+    }
+}
+
+fn check_bindings(schema: &collections::Schema, bindings: Vec<blocks::PropBinding>, errors: &mut Vec<ContentError>) {
+    for binding in bindings {
+        if let Err(message) = schema.bindable(&binding.field) {
+            errors.push(ContentError {
+                path: binding.path,
+                message,
+            });
+        }
+    }
+}
+
+/// Every `pattern` block on the page: its path, id and props, however deeply it is nested.
+fn pattern_instances<'a>(blocks: &'a [Value], path: &str, found: &mut Vec<(String, &'a str, &'a Value)>) {
+    for (index, block) in blocks.iter().enumerate() {
+        let at = format!("{path}/{index}");
+        if block.get("type").and_then(Value::as_str) == Some("pattern")
+            && let Some(id) = block.get("id").and_then(Value::as_str)
+        {
+            found.push((at.clone(), id, block.get("props").unwrap_or(&Value::Null)));
+        }
+        if let Some(children) = block.get("children").and_then(Value::as_array) {
+            pattern_instances(children, &format!("{at}/children"), found);
+        }
+    }
+}
+
+/// A pattern instance must name an existing pattern, give each parameter a value that fits it, and, with
+/// those values, expand into blocks that are themselves valid.
+async fn check_patterns(
+    content: &Value,
+    pages: &collections::Schema,
+    errors: &mut Vec<ContentError>,
+) -> laravel::Result<()> {
+    let blocks = content
+        .get("blocks")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut instances = Vec::new();
+    pattern_instances(blocks, "/blocks", &mut instances);
+
+    for (path, id, props) in instances {
+        let at = |suffix: &str| format!("{path}/props/{suffix}");
+        let pattern_id = props
+            .get("pattern")
+            .and_then(Value::as_str)
+            .and_then(|id| id.parse::<Uuid>().ok());
+        let pattern = match pattern_id {
+            Some(uuid) => Document::find(uuid)
+                .await?
+                .filter(|document| document.kind == DocumentKind::Pattern),
+            None => None,
+        };
+        let draft = match pattern.and_then(|pattern| pattern.draft_revision_id) {
+            Some(revision) => Revision::find(revision).await?,
+            None => None,
+        };
+        let Some(revision) = draft else {
+            errors.push(ContentError {
+                path: at("pattern"),
+                message: "isn't a pattern on this site".into(),
+            });
+            continue;
+        };
+
+        // A parameter with no value of its own shows the pattern's default...
+        let schema = blocks::parameters(&revision.content)?;
+        let mut values = revision
+            .content
+            .get("defaults")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        match props.get("values") {
+            Some(Value::Object(given)) => values.extend(given.clone()),
+            Some(Value::Null) | None => {}
+            Some(_) => {
+                errors.push(ContentError {
+                    path: at("values"),
+                    message: "must be an object of parameter values".into(),
+                });
+                continue;
+            }
+        }
+        let values = Value::Object(values);
+        if let Err(invalid) = collections::validate_fields(&schema, &values, true) {
+            errors.extend(invalid.errors.into_iter().map(|error| ContentError {
+                path: error.path.replacen("/fields", &at("values"), 1),
+                message: error.message,
+            }));
+            continue;
+        }
+
+        let root = revision.content.get("blocks").and_then(|blocks| blocks.get(0));
+        let values = values.as_object().cloned().unwrap_or_default();
+        let Some(root) = root else { continue };
+
+        match blocks::validate_blocks(&[blocks::expand(root, id, &values)]) {
+            Ok(bindings) => check_bindings(pages, bindings, errors),
+            Err(invalid) => {
+                // The values are fine alone but not in this pattern, such as text that is too long for a heading...
+                for error in invalid.errors {
+                    let inside = error.path.strip_prefix("/blocks/0").unwrap_or(&error.path);
+                    let message = format!("doesn't fit the pattern, where `{inside}` {}", error.message);
+                    errors.push(ContentError {
+                        path: at("values"),
+                        message,
+                    });
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
 /// A page's blocks, its field values against the Pages collection's schema, and the props bound to them.
 async fn validate_page(content: &Value, required: bool) -> laravel::Result<()> {
     let bindings = blocks::validate(content)?;
@@ -272,14 +404,8 @@ async fn validate_page(content: &Value, required: bool) -> laravel::Result<()> {
         errors.extend(invalid.errors);
         Vec::new()
     });
-    for binding in bindings {
-        if let Err(message) = schema.bindable(&binding.field) {
-            errors.push(ContentError {
-                path: binding.path,
-                message,
-            });
-        }
-    }
+    check_bindings(&schema, bindings, &mut errors);
+    check_patterns(content, &schema, &mut errors).await?;
 
     match errors.is_empty() {
         true => check_references(references).await,

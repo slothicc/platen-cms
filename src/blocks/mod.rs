@@ -2,6 +2,7 @@
 //! document content against it. The TypeScript block definitions are the source of truth; run
 //! `npm run blocks:manifest` after changing them.
 
+mod pattern;
 mod style;
 mod validate;
 
@@ -10,8 +11,9 @@ use std::sync::LazyLock;
 
 use serde::Deserialize;
 
+pub use pattern::{ID_SEPARATOR, blank_pattern, expand, parameters, validate_pattern};
 pub(crate) use style::check_raw_css;
-pub use validate::{ContentError, InvalidContent, PropBinding, validate};
+pub use validate::{ContentError, InvalidContent, PropBinding, validate, validate_blocks};
 
 /// The version of the content format that new revisions are written in.
 pub const SCHEMA_VERSION: i32 = 1;
@@ -42,13 +44,20 @@ pub fn layout(content: &serde_json::Value) -> serde_json::Value {
             .map(|block| {
                 let mut block = block.clone();
                 if let Some(block) = block.as_object_mut() {
-                    let bound: serde_json::Map<_, _> = block
+                    // Which pattern an instance shows is layout; the values it is given are content...
+                    let pattern = (block.get("type").and_then(serde_json::Value::as_str) == Some("pattern"))
+                        .then(|| block.get("props").and_then(|props| props.get("pattern")).cloned())
+                        .flatten();
+                    let mut bound: serde_json::Map<_, _> = block
                         .remove("props")
                         .and_then(|props| props.as_object().cloned())
                         .unwrap_or_default()
                         .into_iter()
                         .filter(|(_, value)| validate::is_bound(value))
                         .collect();
+                    if let Some(pattern) = pattern {
+                        bound.insert("pattern".into(), pattern);
+                    }
                     block.insert("bound".into(), bound.into());
                     let children = without_props(block.get("children"));
                     block.insert("children".into(), children);

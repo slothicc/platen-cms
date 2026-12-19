@@ -1,4 +1,5 @@
 import {
+    Blocks,
     Heading,
     Image,
     Layers,
@@ -35,6 +36,7 @@ const icons: Record<string, LucideIcon> = {
     icon: Star,
     shape: Shapes,
     embed: PlaySquare,
+    pattern: Blocks,
 };
 
 export function blockIcon(type: string) {

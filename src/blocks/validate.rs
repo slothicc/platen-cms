@@ -51,6 +51,14 @@ fn summary(errors: &[ContentError]) -> String {
 pub(super) struct Errors(Vec<ContentError>);
 
 impl Errors {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(super) fn into_vec(self) -> Vec<ContentError> {
+        self.0
+    }
+
     pub(super) fn add(&mut self, path: &str, message: impl Into<String>) {
         self.0.push(ContentError {
             path: path.to_owned(),
@@ -86,6 +94,26 @@ pub fn validate(content: &Value) -> Result<Vec<PropBinding>, InvalidContent> {
         errors: &mut errors,
     };
     validator.document(content);
+    let bindings = validator.bindings;
+
+    match errors.0.is_empty() {
+        true => Ok(bindings),
+        false => Err(InvalidContent { errors: errors.0 }),
+    }
+}
+
+/// Checks a list of blocks on their own, such as the blocks a pattern stands for: every block's type, props,
+/// variant and style, nesting and unique ids. Answers the props bound to a record's fields.
+pub fn validate_blocks(blocks: &[Value]) -> Result<Vec<PropBinding>, InvalidContent> {
+    let mut errors = Errors::default();
+    let mut validator = Validator {
+        registry: registry(),
+        ids: HashSet::new(),
+        anchors: HashSet::new(),
+        bindings: Vec::new(),
+        errors: &mut errors,
+    };
+    validator.blocks(blocks, "/blocks", &Children::Any(true), 0);
     let bindings = validator.bindings;
 
     match errors.0.is_empty() {

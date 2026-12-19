@@ -1580,6 +1580,47 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "type": "pattern",
+      "name": "Pattern",
+      "description": "A saved arrangement of blocks from the pattern library, such as a hero or a pricing table, filled in through the pattern's parameters. Editing the pattern changes every page that uses it. To reshape one copy freely, use the pattern as plain blocks instead (detach it).",
+      "category": "layout",
+      "version": 1,
+      "interactive": false,
+      "accepts": {
+        "children": false,
+        "bindings": false,
+        "effects": false,
+        "theme": false
+      },
+      "variants": [],
+      "props": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The id of a pattern from the pattern library. Use list_patterns to find one.",
+            "title": "Pattern"
+          },
+          "values": {
+            "default": {},
+            "description": "A value for each of the pattern's parameters, by handle, such as { \"heading\": \"Our work\" }. Parameters left out use the pattern's defaults.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }
