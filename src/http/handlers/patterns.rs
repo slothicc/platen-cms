@@ -88,7 +88,12 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .collect();
     let editors = lock_json::editors(&ids).await?;
 
-    Ok(inertia::render("patterns/Index", props! { patterns, editors }))
+    let missing_starters = patterns::missing_starters().await?.len();
+
+    Ok(inertia::render(
+        "patterns/Index",
+        props! { patterns, editors, missingStarters => missing_starters },
+    ))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {

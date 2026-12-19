@@ -1,0 +1,701 @@
+{
+    "title": "Pricing table",
+    "slug": "pricing",
+    "content": {
+        "schema_version": 1,
+        "description": "A heading above three plans, each with a name, price, summary, feature list and button. The middle plan is highlighted.",
+        "category": "Pricing",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "intro",
+                "label": "Introduction",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_1_name",
+                "label": "Plan 1 name",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_1_price",
+                "label": "Plan 1 price",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_1_summary",
+                "label": "Plan 1 summary",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_1_features",
+                "label": "Plan 1 features",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_1_cta_label",
+                "label": "Plan 1 button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_1_cta_href",
+                "label": "Plan 1 button link",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_2_name",
+                "label": "Plan 2 name",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_2_price",
+                "label": "Plan 2 price",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_2_summary",
+                "label": "Plan 2 summary",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_2_features",
+                "label": "Plan 2 features",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_2_cta_label",
+                "label": "Plan 2 button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_2_cta_href",
+                "label": "Plan 2 button link",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_3_name",
+                "label": "Plan 3 name",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_3_price",
+                "label": "Plan 3 price",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_3_summary",
+                "label": "Plan 3 summary",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_3_features",
+                "label": "Plan 3 features",
+                "type": "rich_text"
+            },
+            {
+                "handle": "plan_3_cta_label",
+                "label": "Plan 3 button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "plan_3_cta_href",
+                "label": "Plan 3 button link",
+                "type": "text",
+                "required": true
+            }
+        ],
+        "defaults": {
+            "heading": "Simple, honest pricing",
+            "intro": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Pick the plan that fits, and change it whenever you need to."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_1_name": "Starter",
+            "plan_1_price": "$19",
+            "plan_1_summary": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "For individuals getting going."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_1_features": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "bulletList",
+                        "content": [
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "One site"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Community support"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Basic analytics"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_1_cta_label": "Choose plan",
+            "plan_1_cta_href": "/contact",
+            "plan_2_name": "Team",
+            "plan_2_price": "$49",
+            "plan_2_summary": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "For small teams that publish together."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_2_features": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "bulletList",
+                        "content": [
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Five sites"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Priority support"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Version history"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Custom roles"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_2_cta_label": "Choose plan",
+            "plan_2_cta_href": "/contact",
+            "plan_3_name": "Business",
+            "plan_3_price": "$99",
+            "plan_3_summary": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "For organisations with many contributors."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_3_features": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "bulletList",
+                        "content": [
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Unlimited sites"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Dedicated support"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Audit log"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [
+                                            {
+                                                "type": "text",
+                                                "text": "Single sign-on"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "plan_3_cta_label": "Choose plan",
+            "plan_3_cta_href": "/contact"
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "wide"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "xl"
+                                },
+                                "children": [
+                                    {
+                                        "id": "head",
+                                        "type": "stack",
+                                        "props": {
+                                            "gap": "sm",
+                                            "align": "center"
+                                        },
+                                        "style": {
+                                            "base": {
+                                                "textAlign": "center"
+                                            }
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "title",
+                                                "type": "heading",
+                                                "props": {
+                                                    "level": 2,
+                                                    "text": {
+                                                        "$param": "heading"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "intro",
+                                                "type": "text",
+                                                "props": {
+                                                    "content": {
+                                                        "$param": "intro"
+                                                    }
+                                                },
+                                                "variant": "lead"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "grid",
+                                        "type": "grid",
+                                        "props": {
+                                            "columns": 12,
+                                            "gap": "lg"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "p1",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "md"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "p1name",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "plan_1_name"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p1price",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 4,
+                                                            "text": {
+                                                                "$param": "plan_1_price"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "token:type.h2"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p1summary",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_1_summary"
+                                                            }
+                                                        },
+                                                        "variant": "small"
+                                                    },
+                                                    {
+                                                        "id": "p1rule",
+                                                        "type": "divider",
+                                                        "props": {}
+                                                    },
+                                                    {
+                                                        "id": "p1features",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_1_features"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "flexGrow": 1
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p1cta",
+                                                        "type": "button",
+                                                        "props": {
+                                                            "label": {
+                                                                "$param": "plan_1_cta_label"
+                                                            },
+                                                            "href": {
+                                                                "$param": "plan_1_cta_href"
+                                                            }
+                                                        },
+                                                        "variant": "secondary"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "p2",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "md"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    },
+                                                    "base": {
+                                                        "borderColor": "token:color.primary",
+                                                        "borderWidth": "2px"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "p2name",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "plan_2_name"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p2price",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 4,
+                                                            "text": {
+                                                                "$param": "plan_2_price"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "token:type.h2"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p2summary",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_2_summary"
+                                                            }
+                                                        },
+                                                        "variant": "small"
+                                                    },
+                                                    {
+                                                        "id": "p2rule",
+                                                        "type": "divider",
+                                                        "props": {}
+                                                    },
+                                                    {
+                                                        "id": "p2features",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_2_features"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "flexGrow": 1
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p2cta",
+                                                        "type": "button",
+                                                        "props": {
+                                                            "label": {
+                                                                "$param": "plan_2_cta_label"
+                                                            },
+                                                            "href": {
+                                                                "$param": "plan_2_cta_href"
+                                                            }
+                                                        },
+                                                        "variant": "primary"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "p3",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "md"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "p3name",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "plan_3_name"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p3price",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 4,
+                                                            "text": {
+                                                                "$param": "plan_3_price"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "token:type.h2"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p3summary",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_3_summary"
+                                                            }
+                                                        },
+                                                        "variant": "small"
+                                                    },
+                                                    {
+                                                        "id": "p3rule",
+                                                        "type": "divider",
+                                                        "props": {}
+                                                    },
+                                                    {
+                                                        "id": "p3features",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "plan_3_features"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "flexGrow": 1
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "p3cta",
+                                                        "type": "button",
+                                                        "props": {
+                                                            "label": {
+                                                                "$param": "plan_3_cta_label"
+                                                            },
+                                                            "href": {
+                                                                "$param": "plan_3_cta_href"
+                                                            }
+                                                        },
+                                                        "variant": "secondary"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

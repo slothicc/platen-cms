@@ -1,0 +1,153 @@
+{
+    "title": "Testimonial",
+    "slug": "testimonial",
+    "content": {
+        "schema_version": 1,
+        "description": "A customer's quote with their photo, name and role. Place several side by side inside a grid.",
+        "category": "People",
+        "parameters": [
+            {
+                "handle": "quote",
+                "label": "Quote",
+                "type": "rich_text",
+                "required": true
+            },
+            {
+                "handle": "photo",
+                "label": "Photo",
+                "type": "media"
+            },
+            {
+                "handle": "photo_alt",
+                "label": "Photo description",
+                "type": "text"
+            },
+            {
+                "handle": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "role",
+                "label": "Role",
+                "type": "rich_text"
+            }
+        ],
+        "defaults": {
+            "quote": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Working with this team was the easiest part of the whole project."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "photo_alt": "",
+            "name": "Sam Rivera",
+            "role": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Head of marketing, Example Co"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "stack",
+                "props": {
+                    "gap": "md"
+                },
+                "variant": "card",
+                "children": [
+                    {
+                        "id": "quote",
+                        "type": "text",
+                        "props": {
+                            "content": {
+                                "$param": "quote"
+                            }
+                        },
+                        "variant": "lead"
+                    },
+                    {
+                        "id": "who",
+                        "type": "stack",
+                        "props": {
+                            "direction": "horizontal",
+                            "gap": "sm",
+                            "align": "center"
+                        },
+                        "children": [
+                            {
+                                "id": "photo",
+                                "type": "media",
+                                "props": {
+                                    "media_id": {
+                                        "$param": "photo"
+                                    },
+                                    "alt": {
+                                        "$param": "photo_alt"
+                                    }
+                                },
+                                "variant": "circle",
+                                "style": {
+                                    "base": {
+                                        "width": "3rem",
+                                        "height": "3rem",
+                                        "aspectRatio": "1 / 1",
+                                        "flexShrink": 0
+                                    }
+                                }
+                            },
+                            {
+                                "id": "names",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "none"
+                                },
+                                "children": [
+                                    {
+                                        "id": "name",
+                                        "type": "heading",
+                                        "props": {
+                                            "level": 4,
+                                            "text": {
+                                                "$param": "name"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "role",
+                                        "type": "text",
+                                        "props": {
+                                            "content": {
+                                                "$param": "role"
+                                            }
+                                        },
+                                        "variant": "small"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

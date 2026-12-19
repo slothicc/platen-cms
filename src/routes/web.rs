@@ -5,8 +5,8 @@ use laravel::routing::{Action, resource};
 
 use crate::http::handlers::{
     collection_records, collections, dashboard, document_locks, heartbeats, home, lock_requests, media, media_search,
-    new_passwords, page_revisions, page_working_copies, pages, password_reset_links, patterns, profile,
-    profile_password, record_working_copies, sessions, theme_working_copies, themes, users,
+    new_passwords, page_revisions, page_working_copies, pages, password_reset_links, pattern_starters, patterns,
+    profile, profile_password, record_working_copies, sessions, theme_working_copies, themes, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -42,6 +42,7 @@ pub fn routes(route: &mut Router) {
             route.get("/patterns", patterns::index);
             route.get("/patterns/create", patterns::create);
             route.post("/patterns", patterns::store);
+            route.post("/patterns/starters", pattern_starters::store);
             route.put("/patterns/{document}", patterns::update);
             route.delete("/patterns/{document}", patterns::destroy);
             route.get("/patterns/{document}/edit", patterns::edit);

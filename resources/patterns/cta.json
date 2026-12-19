@@ -1,0 +1,138 @@
+{
+    "title": "Call to action",
+    "slug": "cta",
+    "content": {
+        "schema_version": 1,
+        "description": "A short, bold prompt with a button, on the theme's dark scheme and gradient. Use it to close a page.",
+        "category": "Call to action",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "body",
+                "label": "Text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "primary_label",
+                "label": "Primary button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "primary_href",
+                "label": "Primary button link",
+                "type": "text",
+                "required": true
+            }
+        ],
+        "defaults": {
+            "heading": "Ready to get started?",
+            "body": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Tell people what happens next, in a sentence."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "primary_label": "Get started",
+            "primary_href": "/contact"
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {
+                    "scheme": "dark",
+                    "background": "aurora"
+                },
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "narrow"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "md",
+                                    "align": "center"
+                                },
+                                "style": {
+                                    "base": {
+                                        "textAlign": "center"
+                                    }
+                                },
+                                "children": [
+                                    {
+                                        "id": "title",
+                                        "type": "heading",
+                                        "props": {
+                                            "level": 2,
+                                            "text": {
+                                                "$param": "heading"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "body",
+                                        "type": "text",
+                                        "props": {
+                                            "content": {
+                                                "$param": "body"
+                                            }
+                                        },
+                                        "variant": "lead",
+                                        "style": {
+                                            "base": {
+                                                "color": "token:color.text"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "btnrow",
+                                        "type": "stack",
+                                        "props": {
+                                            "direction": "horizontal",
+                                            "gap": "sm",
+                                            "wrap": true,
+                                            "justify": "center"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "btn1",
+                                                "type": "button",
+                                                "props": {
+                                                    "label": {
+                                                        "$param": "primary_label"
+                                                    },
+                                                    "href": {
+                                                        "$param": "primary_href"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Blocks, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Blocks, ChevronRight, LibraryBig, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { PageHeader } from '@/components/page-header';
@@ -29,20 +29,30 @@ type Props = {
     patterns: PatternSummary[];
     /** Who is editing each pattern right now, by id. */
     editors: Record<string, Editor>;
+    /** Starter patterns the site doesn't have yet. */
+    missingStarters: number;
 };
 
-export default function PatternsIndex({ patterns, editors: initialEditors }: Props) {
+export default function PatternsIndex({ patterns, editors: initialEditors, missingStarters }: Props) {
     const editors = useEditors(
         initialEditors,
         patterns.map((pattern) => pattern.id),
     );
     const newPattern = (
-        <Button asChild>
-            <Link href="/admin/patterns/create">
-                <Plus />
-                New pattern
-            </Link>
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+            {missingStarters > 0 && (
+                <Button variant="outline" onClick={() => router.post('/admin/patterns/starters')}>
+                    <LibraryBig />
+                    Add starter patterns
+                </Button>
+            )}
+            <Button asChild>
+                <Link href="/admin/patterns/create">
+                    <Plus />
+                    New pattern
+                </Link>
+            </Button>
+        </div>
     );
 
     return (
@@ -59,7 +69,7 @@ export default function PatternsIndex({ patterns, editors: initialEditors }: Pro
                     <EmptyState
                         icon={Blocks}
                         title="No patterns yet"
-                        description="Build a hero, a pricing table or a call to action once, with parameters for the parts that change, then add it to any page."
+                        description="Build a hero, a pricing table or a call to action once, with parameters for the parts that change, then add it to any page. The starter patterns give you a head start."
                         action={newPattern}
                     />
                 ) : (

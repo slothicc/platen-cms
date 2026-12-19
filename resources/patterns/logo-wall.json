@@ -1,0 +1,256 @@
+{
+    "title": "Logo wall",
+    "slug": "logo-wall",
+    "content": {
+        "schema_version": 1,
+        "description": "A line of customer or partner logos under a short heading. Best on a quiet band between larger sections.",
+        "category": "Logos",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "logo_1",
+                "label": "Logo 1",
+                "type": "media"
+            },
+            {
+                "handle": "logo_1_alt",
+                "label": "Logo 1 company name",
+                "type": "text"
+            },
+            {
+                "handle": "logo_2",
+                "label": "Logo 2",
+                "type": "media"
+            },
+            {
+                "handle": "logo_2_alt",
+                "label": "Logo 2 company name",
+                "type": "text"
+            },
+            {
+                "handle": "logo_3",
+                "label": "Logo 3",
+                "type": "media"
+            },
+            {
+                "handle": "logo_3_alt",
+                "label": "Logo 3 company name",
+                "type": "text"
+            },
+            {
+                "handle": "logo_4",
+                "label": "Logo 4",
+                "type": "media"
+            },
+            {
+                "handle": "logo_4_alt",
+                "label": "Logo 4 company name",
+                "type": "text"
+            },
+            {
+                "handle": "logo_5",
+                "label": "Logo 5",
+                "type": "media"
+            },
+            {
+                "handle": "logo_5_alt",
+                "label": "Logo 5 company name",
+                "type": "text"
+            },
+            {
+                "handle": "logo_6",
+                "label": "Logo 6",
+                "type": "media"
+            },
+            {
+                "handle": "logo_6_alt",
+                "label": "Logo 6 company name",
+                "type": "text"
+            }
+        ],
+        "defaults": {
+            "heading": "Trusted by teams at",
+            "logo_1_alt": "",
+            "logo_2_alt": "",
+            "logo_3_alt": "",
+            "logo_4_alt": "",
+            "logo_5_alt": "",
+            "logo_6_alt": ""
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "variant": "compact",
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "wide"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "lg",
+                                    "align": "center"
+                                },
+                                "children": [
+                                    {
+                                        "id": "title",
+                                        "type": "heading",
+                                        "props": {
+                                            "level": 2,
+                                            "text": {
+                                                "$param": "heading"
+                                            }
+                                        },
+                                        "variant": "eyebrow"
+                                    },
+                                    {
+                                        "id": "grid",
+                                        "type": "grid",
+                                        "props": {
+                                            "columns": 6,
+                                            "gap": "lg"
+                                        },
+                                        "style": {
+                                            "base": {
+                                                "gridTemplateColumns": "repeat(2, minmax(0, 1fr))",
+                                                "width": "100%"
+                                            }
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "l1",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_1"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_1_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "l2",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_2"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_2_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "l3",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_3"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_3_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "l4",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_4"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_4_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "l5",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_5"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_5_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "l6",
+                                                "type": "media",
+                                                "props": {
+                                                    "media_id": {
+                                                        "$param": "logo_6"
+                                                    },
+                                                    "alt": {
+                                                        "$param": "logo_6_alt"
+                                                    },
+                                                    "fit": "contain"
+                                                },
+                                                "style": {
+                                                    "base": {
+                                                        "aspectRatio": "3 / 1",
+                                                        "opacity": 0.7
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

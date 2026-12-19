@@ -1,0 +1,339 @@
+{
+    "title": "Feature list",
+    "slug": "feature-list",
+    "content": {
+        "schema_version": 1,
+        "description": "A heading and introduction above three features, each with an icon, a title and a short description.",
+        "category": "Features",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "intro",
+                "label": "Introduction",
+                "type": "rich_text"
+            },
+            {
+                "handle": "feature_1_icon",
+                "label": "Feature 1 icon",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_1_title",
+                "label": "Feature 1 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_1_text",
+                "label": "Feature 1 text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "feature_2_icon",
+                "label": "Feature 2 icon",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_2_title",
+                "label": "Feature 2 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_2_text",
+                "label": "Feature 2 text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "feature_3_icon",
+                "label": "Feature 3 icon",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_3_title",
+                "label": "Feature 3 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "feature_3_text",
+                "label": "Feature 3 text",
+                "type": "rich_text"
+            }
+        ],
+        "defaults": {
+            "heading": "Everything you need",
+            "intro": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "A short summary of what makes this worth choosing."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "feature_1_icon": "zap",
+            "feature_1_title": "Fast by default",
+            "feature_1_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Pages are built to load before anyone has time to blink."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "feature_2_icon": "shield-check",
+            "feature_2_title": "Safe to edit",
+            "feature_2_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Every change is saved as a version, so nothing is ever lost."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "feature_3_icon": "layers",
+            "feature_3_title": "Made to be reused",
+            "feature_3_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Build a layout once and use it wherever it is needed."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "wide"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "xl"
+                                },
+                                "children": [
+                                    {
+                                        "id": "head",
+                                        "type": "stack",
+                                        "props": {
+                                            "gap": "sm",
+                                            "align": "center"
+                                        },
+                                        "style": {
+                                            "base": {
+                                                "textAlign": "center"
+                                            }
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "title",
+                                                "type": "heading",
+                                                "props": {
+                                                    "level": 2,
+                                                    "text": {
+                                                        "$param": "heading"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "intro",
+                                                "type": "text",
+                                                "props": {
+                                                    "content": {
+                                                        "$param": "intro"
+                                                    }
+                                                },
+                                                "variant": "lead"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "grid",
+                                        "type": "grid",
+                                        "props": {
+                                            "columns": 12,
+                                            "gap": "xl"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "f1",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "f1icon",
+                                                        "type": "icon",
+                                                        "props": {
+                                                            "name": {
+                                                                "$param": "feature_1_icon"
+                                                            }
+                                                        },
+                                                        "variant": "badge"
+                                                    },
+                                                    {
+                                                        "id": "f1title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "feature_1_title"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "f1text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "feature_1_text"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "f2",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "f2icon",
+                                                        "type": "icon",
+                                                        "props": {
+                                                            "name": {
+                                                                "$param": "feature_2_icon"
+                                                            }
+                                                        },
+                                                        "variant": "badge"
+                                                    },
+                                                    {
+                                                        "id": "f2title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "feature_2_title"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "f2text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "feature_2_text"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "f3",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "f3icon",
+                                                        "type": "icon",
+                                                        "props": {
+                                                            "name": {
+                                                                "$param": "feature_3_icon"
+                                                            }
+                                                        },
+                                                        "variant": "badge"
+                                                    },
+                                                    {
+                                                        "id": "f3title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "feature_3_title"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "f3text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "feature_3_text"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

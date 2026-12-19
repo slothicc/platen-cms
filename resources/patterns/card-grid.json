@@ -1,0 +1,517 @@
+{
+    "title": "Card grid",
+    "slug": "card-grid",
+    "content": {
+        "schema_version": 1,
+        "description": "A heading and introduction above three cards, each with an image, a title, a short text and a link.",
+        "category": "Features",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "intro",
+                "label": "Introduction",
+                "type": "rich_text"
+            },
+            {
+                "handle": "card_1_image",
+                "label": "Card 1 image",
+                "type": "media"
+            },
+            {
+                "handle": "card_1_alt",
+                "label": "Card 1 image description",
+                "type": "text"
+            },
+            {
+                "handle": "card_1_title",
+                "label": "Card 1 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_1_text",
+                "label": "Card 1 text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "card_1_link_label",
+                "label": "Card 1 link label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_1_link_href",
+                "label": "Card 1 link",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_2_image",
+                "label": "Card 2 image",
+                "type": "media"
+            },
+            {
+                "handle": "card_2_alt",
+                "label": "Card 2 image description",
+                "type": "text"
+            },
+            {
+                "handle": "card_2_title",
+                "label": "Card 2 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_2_text",
+                "label": "Card 2 text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "card_2_link_label",
+                "label": "Card 2 link label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_2_link_href",
+                "label": "Card 2 link",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_3_image",
+                "label": "Card 3 image",
+                "type": "media"
+            },
+            {
+                "handle": "card_3_alt",
+                "label": "Card 3 image description",
+                "type": "text"
+            },
+            {
+                "handle": "card_3_title",
+                "label": "Card 3 title",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_3_text",
+                "label": "Card 3 text",
+                "type": "rich_text"
+            },
+            {
+                "handle": "card_3_link_label",
+                "label": "Card 3 link label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "card_3_link_href",
+                "label": "Card 3 link",
+                "type": "text",
+                "required": true
+            }
+        ],
+        "defaults": {
+            "heading": "Latest from us",
+            "intro": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "A short line that introduces the cards below."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "card_1_alt": "",
+            "card_1_title": "Our approach",
+            "card_1_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "How we work with the teams we partner with."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "card_1_link_label": "Read more",
+            "card_1_link_href": "/",
+            "card_2_alt": "",
+            "card_2_title": "Recent work",
+            "card_2_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "A closer look at a project we are proud of."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "card_2_link_label": "Read more",
+            "card_2_link_href": "/",
+            "card_3_alt": "",
+            "card_3_title": "Ideas",
+            "card_3_text": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Notes on design, content and building for the web."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "card_3_link_label": "Read more",
+            "card_3_link_href": "/"
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "variant": "subtle",
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "wide"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "xl"
+                                },
+                                "children": [
+                                    {
+                                        "id": "head",
+                                        "type": "stack",
+                                        "props": {
+                                            "gap": "sm",
+                                            "align": "center"
+                                        },
+                                        "style": {
+                                            "base": {
+                                                "textAlign": "center"
+                                            }
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "title",
+                                                "type": "heading",
+                                                "props": {
+                                                    "level": 2,
+                                                    "text": {
+                                                        "$param": "heading"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "intro",
+                                                "type": "text",
+                                                "props": {
+                                                    "content": {
+                                                        "$param": "intro"
+                                                    }
+                                                },
+                                                "variant": "lead"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "grid",
+                                        "type": "grid",
+                                        "props": {
+                                            "columns": 12,
+                                            "gap": "lg"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "c1",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    },
+                                                    "base": {
+                                                        "padding": "0",
+                                                        "overflow": "hidden"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "c1pic",
+                                                        "type": "media",
+                                                        "props": {
+                                                            "media_id": {
+                                                                "$param": "card_1_image"
+                                                            },
+                                                            "alt": {
+                                                                "$param": "card_1_alt"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "aspectRatio": "16 / 9",
+                                                                "borderRadius": "0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "c1body",
+                                                        "type": "stack",
+                                                        "props": {
+                                                            "gap": "sm",
+                                                            "align": "start"
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "padding": "token:spacing.md"
+                                                            }
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "id": "c1title",
+                                                                "type": "heading",
+                                                                "props": {
+                                                                    "level": 3,
+                                                                    "text": {
+                                                                        "$param": "card_1_title"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c1text",
+                                                                "type": "text",
+                                                                "props": {
+                                                                    "content": {
+                                                                        "$param": "card_1_text"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c1link",
+                                                                "type": "button",
+                                                                "props": {
+                                                                    "label": {
+                                                                        "$param": "card_1_link_label"
+                                                                    },
+                                                                    "href": {
+                                                                        "$param": "card_1_link_href"
+                                                                    }
+                                                                },
+                                                                "variant": "link"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "c2",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    },
+                                                    "base": {
+                                                        "padding": "0",
+                                                        "overflow": "hidden"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "c2pic",
+                                                        "type": "media",
+                                                        "props": {
+                                                            "media_id": {
+                                                                "$param": "card_2_image"
+                                                            },
+                                                            "alt": {
+                                                                "$param": "card_2_alt"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "aspectRatio": "16 / 9",
+                                                                "borderRadius": "0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "c2body",
+                                                        "type": "stack",
+                                                        "props": {
+                                                            "gap": "sm",
+                                                            "align": "start"
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "padding": "token:spacing.md"
+                                                            }
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "id": "c2title",
+                                                                "type": "heading",
+                                                                "props": {
+                                                                    "level": 3,
+                                                                    "text": {
+                                                                        "$param": "card_2_title"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c2text",
+                                                                "type": "text",
+                                                                "props": {
+                                                                    "content": {
+                                                                        "$param": "card_2_text"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c2link",
+                                                                "type": "button",
+                                                                "props": {
+                                                                    "label": {
+                                                                        "$param": "card_2_link_label"
+                                                                    },
+                                                                    "href": {
+                                                                        "$param": "card_2_link_href"
+                                                                    }
+                                                                },
+                                                                "variant": "link"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "c3",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "sm"
+                                                },
+                                                "variant": "card",
+                                                "style": {
+                                                    "md": {
+                                                        "gridColumn": "span 4"
+                                                    },
+                                                    "base": {
+                                                        "padding": "0",
+                                                        "overflow": "hidden"
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "c3pic",
+                                                        "type": "media",
+                                                        "props": {
+                                                            "media_id": {
+                                                                "$param": "card_3_image"
+                                                            },
+                                                            "alt": {
+                                                                "$param": "card_3_alt"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "aspectRatio": "16 / 9",
+                                                                "borderRadius": "0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "c3body",
+                                                        "type": "stack",
+                                                        "props": {
+                                                            "gap": "sm",
+                                                            "align": "start"
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "padding": "token:spacing.md"
+                                                            }
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "id": "c3title",
+                                                                "type": "heading",
+                                                                "props": {
+                                                                    "level": 3,
+                                                                    "text": {
+                                                                        "$param": "card_3_title"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c3text",
+                                                                "type": "text",
+                                                                "props": {
+                                                                    "content": {
+                                                                        "$param": "card_3_text"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "c3link",
+                                                                "type": "button",
+                                                                "props": {
+                                                                    "label": {
+                                                                        "$param": "card_3_link_label"
+                                                                    },
+                                                                    "href": {
+                                                                        "$param": "card_3_link_href"
+                                                                    }
+                                                                },
+                                                                "variant": "link"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

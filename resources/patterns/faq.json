@@ -1,0 +1,317 @@
+{
+    "title": "FAQ",
+    "slug": "faq",
+    "content": {
+        "schema_version": 1,
+        "description": "A heading above a list of questions, each with its answer.",
+        "category": "FAQ",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "question_1",
+                "label": "Question 1",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "answer_1",
+                "label": "Answer 1",
+                "type": "rich_text"
+            },
+            {
+                "handle": "question_2",
+                "label": "Question 2",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "answer_2",
+                "label": "Answer 2",
+                "type": "rich_text"
+            },
+            {
+                "handle": "question_3",
+                "label": "Question 3",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "answer_3",
+                "label": "Answer 3",
+                "type": "rich_text"
+            },
+            {
+                "handle": "question_4",
+                "label": "Question 4",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "answer_4",
+                "label": "Answer 4",
+                "type": "rich_text"
+            }
+        ],
+        "defaults": {
+            "heading": "Frequently asked questions",
+            "question_1": "How do I get started?",
+            "answer_1": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Create an account and add your first page. It takes a few minutes."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "question_2": "Can I change my plan later?",
+            "answer_2": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Yes. Move between plans whenever you like, and we adjust the bill."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "question_3": "Is there a free trial?",
+            "answer_3": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Yes. Try everything for two weeks, no card required."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "question_4": "How do I get help?",
+            "answer_4": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Write to us at any time and a person will reply within a day."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "narrow"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "lg"
+                                },
+                                "children": [
+                                    {
+                                        "id": "title",
+                                        "type": "heading",
+                                        "props": {
+                                            "level": 2,
+                                            "text": {
+                                                "$param": "heading"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "list",
+                                        "type": "stack",
+                                        "props": {
+                                            "gap": "md"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "q1",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "xs"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "q1title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "question_1"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "calc(token:type.body * 1.25)"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "q1text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "answer_1"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "r1",
+                                                "type": "divider",
+                                                "props": {}
+                                            },
+                                            {
+                                                "id": "q2",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "xs"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "q2title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "question_2"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "calc(token:type.body * 1.25)"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "q2text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "answer_2"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "r2",
+                                                "type": "divider",
+                                                "props": {}
+                                            },
+                                            {
+                                                "id": "q3",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "xs"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "q3title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "question_3"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "calc(token:type.body * 1.25)"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "q3text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "answer_3"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "r3",
+                                                "type": "divider",
+                                                "props": {}
+                                            },
+                                            {
+                                                "id": "q4",
+                                                "type": "stack",
+                                                "props": {
+                                                    "gap": "xs"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "q4title",
+                                                        "type": "heading",
+                                                        "props": {
+                                                            "level": 3,
+                                                            "text": {
+                                                                "$param": "question_4"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "base": {
+                                                                "fontSize": "calc(token:type.body * 1.25)"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "id": "q4text",
+                                                        "type": "text",
+                                                        "props": {
+                                                            "content": {
+                                                                "$param": "answer_4"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

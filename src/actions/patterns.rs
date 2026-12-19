@@ -2,10 +2,79 @@ use std::collections::HashMap;
 
 use laravel::db::{self, col};
 use laravel::str::Uuid;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::models::{Document, DocumentKind, Revision};
+use crate::actions::content::{self, NewDocument};
+use crate::models::{Document, DocumentKind, Revision, User};
+
+/// A pattern the site can start from. They are plain pattern documents once added, so a site changes them
+/// freely, and adding them again never touches one that is already there.
+#[derive(Debug, Deserialize)]
+pub struct Starter {
+    pub title: String,
+    pub slug: String,
+    pub content: Value,
+}
+
+const STARTERS: [&str; 11] = [
+    include_str!("../../resources/patterns/hero-centered.json"),
+    include_str!("../../resources/patterns/hero-split.json"),
+    include_str!("../../resources/patterns/hero-gradient.json"),
+    include_str!("../../resources/patterns/feature-list.json"),
+    include_str!("../../resources/patterns/card-grid.json"),
+    include_str!("../../resources/patterns/pricing.json"),
+    include_str!("../../resources/patterns/cta.json"),
+    include_str!("../../resources/patterns/faq.json"),
+    include_str!("../../resources/patterns/team-card.json"),
+    include_str!("../../resources/patterns/testimonial.json"),
+    include_str!("../../resources/patterns/logo-wall.json"),
+];
+
+pub fn starters() -> Vec<Starter> {
+    STARTERS
+        .iter()
+        .map(|source| serde_json::from_str(source).expect("starter patterns are valid JSON"))
+        .collect()
+}
+
+/// The starters whose handle no pattern on the site has yet.
+pub async fn missing_starters() -> laravel::Result<Vec<Starter>> {
+    let taken: Vec<Option<String>> = Document::query()
+        .filter(Document::kind.eq(DocumentKind::Pattern))
+        .get()
+        .await?
+        .into_iter()
+        .map(|pattern| pattern.slug)
+        .collect();
+
+    Ok(starters()
+        .into_iter()
+        .filter(|starter| !taken.contains(&Some(starter.slug.clone())))
+        .collect())
+}
+
+/// Adds the starters the site doesn't have yet, as patterns `author` made.
+pub async fn install_starters(author: &User) -> laravel::Result<Vec<Document>> {
+    let mut added = Vec::new();
+
+    for starter in missing_starters().await? {
+        added.push(
+            content::create_document(
+                author,
+                NewDocument {
+                    kind: DocumentKind::Pattern,
+                    title: starter.title,
+                    slug: Some(starter.slug),
+                    content: starter.content,
+                },
+            )
+            .await?,
+        );
+    }
+
+    Ok(added)
+}
 
 /// Every pattern with its latest saved version, for the editors that insert patterns and show them. The
 /// parameters and blocks are what a page's `pattern` blocks expand into.

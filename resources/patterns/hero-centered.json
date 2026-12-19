@@ -1,0 +1,158 @@
+{
+    "title": "Hero: centered",
+    "slug": "hero-centered",
+    "content": {
+        "schema_version": 1,
+        "description": "A large centered headline with a short introduction and one or two buttons. Use it once, at the top of a page.",
+        "category": "Hero",
+        "parameters": [
+            {
+                "handle": "heading",
+                "label": "Heading",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "intro",
+                "label": "Introduction",
+                "type": "rich_text"
+            },
+            {
+                "handle": "primary_label",
+                "label": "Primary button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "primary_href",
+                "label": "Primary button link",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "secondary_label",
+                "label": "Secondary button label",
+                "type": "text",
+                "required": true
+            },
+            {
+                "handle": "secondary_href",
+                "label": "Secondary button link",
+                "type": "text",
+                "required": true
+            }
+        ],
+        "defaults": {
+            "heading": "Build something people remember",
+            "intro": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "A short introduction that says who this is for and why it matters, in a sentence or two."
+                            }
+                        ]
+                    }
+                ]
+            },
+            "primary_label": "Get started",
+            "primary_href": "/contact",
+            "secondary_label": "Learn more",
+            "secondary_href": "/about"
+        },
+        "blocks": [
+            {
+                "id": "root",
+                "type": "section",
+                "props": {},
+                "children": [
+                    {
+                        "id": "wrap",
+                        "type": "container",
+                        "props": {
+                            "width": "default"
+                        },
+                        "children": [
+                            {
+                                "id": "stack",
+                                "type": "stack",
+                                "props": {
+                                    "gap": "lg",
+                                    "align": "center"
+                                },
+                                "style": {
+                                    "base": {
+                                        "textAlign": "center"
+                                    }
+                                },
+                                "children": [
+                                    {
+                                        "id": "title",
+                                        "type": "heading",
+                                        "props": {
+                                            "level": 1,
+                                            "text": {
+                                                "$param": "heading"
+                                            }
+                                        },
+                                        "variant": "display"
+                                    },
+                                    {
+                                        "id": "intro",
+                                        "type": "text",
+                                        "props": {
+                                            "content": {
+                                                "$param": "intro"
+                                            }
+                                        },
+                                        "variant": "lead"
+                                    },
+                                    {
+                                        "id": "btnrow",
+                                        "type": "stack",
+                                        "props": {
+                                            "direction": "horizontal",
+                                            "gap": "sm",
+                                            "wrap": true,
+                                            "justify": "center"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "btn1",
+                                                "type": "button",
+                                                "props": {
+                                                    "label": {
+                                                        "$param": "primary_label"
+                                                    },
+                                                    "href": {
+                                                        "$param": "primary_href"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "id": "btn2",
+                                                "type": "button",
+                                                "props": {
+                                                    "label": {
+                                                        "$param": "secondary_label"
+                                                    },
+                                                    "href": {
+                                                        "$param": "secondary_href"
+                                                    }
+                                                },
+                                                "variant": "secondary"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

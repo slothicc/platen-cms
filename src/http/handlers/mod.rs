@@ -12,6 +12,7 @@ pub mod page_revisions;
 pub mod page_working_copies;
 pub mod pages;
 pub mod password_reset_links;
+pub mod pattern_starters;
 pub mod patterns;
 pub mod profile;
 pub mod profile_password;
