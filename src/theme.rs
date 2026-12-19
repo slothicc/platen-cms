@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::blocks::{ContentError, InvalidContent, check_raw_css};
 
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 const DEFAULT: &str = include_str!("../resources/theme.default.json");
 
@@ -23,6 +23,7 @@ static COLOUR: LazyLock<Regex> = LazyLock::new(|| {
 static FAMILY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[A-Za-z0-9][A-Za-z0-9 \-]{0,63}\z").unwrap());
 static WEIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[1-9]00( [1-9]00)?\z").unwrap());
 static LENGTH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A([0-9]+(\.[0-9]+)?)(rem|em|px)\z").unwrap());
+static OFFSET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A-?([0-9]+(\.[0-9]+)?)(rem|em|px|%)\z").unwrap());
 
 const OVERRIDE_KEYS: [&str; 10] = [
     "schemes",
@@ -39,7 +40,7 @@ const OVERRIDE_KEYS: [&str; 10] = [
 const MAX_NAMES: usize = 64;
 const MAX_VALUE_LENGTH: usize = 500;
 
-const KEYS: [&str; 12] = [
+const KEYS: [&str; 13] = [
     "schema_version",
     "schemes",
     "fonts",
@@ -52,7 +53,10 @@ const KEYS: [&str; 12] = [
     "container",
     "duration",
     "easing",
+    "effects",
 ];
+
+const TRIGGERS: [&str; 3] = ["in-view", "scroll", "hover"];
 
 /// What the built-in blocks and the page's base styles refer to, so every theme must define them.
 const COLOURS: [&str; 7] = [
@@ -90,6 +94,7 @@ pub fn validate(content: &Value) -> Result<(), InvalidContent> {
             for group in ["radius", "shadow", "gradient", "container", "duration", "easing"] {
                 check.group(&format!("/{group}"), theme.get(group), &[], css_value);
             }
+            check.effects(theme);
         }
         None => check.add("", "must be an object"),
     }
@@ -433,6 +438,129 @@ impl Check {
     }
 
     /// Breakpoints are lengths that grow, since styles at each one build on the one before.
+    /// Effect presets: what a block does when it scrolls into view, as the page scrolls past, or on hover.
+    /// Durations, easings and shadows are named, so they stay the theme's tokens.
+    fn effects(&mut self, theme: &Map<String, Value>) {
+        let Some(effects) = self.object("/effects", theme.get("effects")) else {
+            return;
+        };
+        let named = |group: &str| {
+            theme
+                .get(group)
+                .and_then(Value::as_object)
+                .map(|values| values.keys().cloned().collect::<Vec<_>>())
+                .unwrap_or_default()
+        };
+        let (durations, easings, shadows) = (named("duration"), named("easing"), named("shadow"));
+
+        for (name, preset) in effects {
+            let path = format!("/effects/{name}");
+            let Some(preset) = preset.as_object().filter(|_| NAME.is_match(name)) else {
+                self.add(
+                    &path,
+                    "names use lowercase letters, numbers and dashes, and hold an object",
+                );
+                continue;
+            };
+
+            for key in preset
+                .keys()
+                .filter(|key| !["trigger", "from", "to", "duration", "easing"].contains(&key.as_str()))
+            {
+                self.add(&format!("{path}/{key}"), "isn't part of an effect");
+            }
+
+            let trigger = preset.get("trigger").and_then(Value::as_str);
+            if !trigger.is_some_and(|trigger| TRIGGERS.contains(&trigger)) {
+                self.add(&format!("{path}/trigger"), "must be in-view, scroll or hover");
+                continue;
+            }
+            let trigger = trigger.unwrap_or_default();
+
+            // In view and scroll start from somewhere and rest where the block already is; hover moves away from it...
+            let (needs, forbids) = match trigger {
+                "in-view" => ("from", "to"),
+                "hover" => ("to", "from"),
+                _ => ("from", ""),
+            };
+            if !preset.contains_key(needs) {
+                self.add(&format!("{path}/{needs}"), format!("is needed for a {trigger} effect"));
+            }
+            if !forbids.is_empty() && preset.contains_key(forbids) {
+                self.add(
+                    &format!("{path}/{forbids}"),
+                    format!("isn't used by a {trigger} effect"),
+                );
+            }
+            for state in ["from", "to"].into_iter().filter(|state| preset.contains_key(*state)) {
+                let shadow = trigger == "hover" && state == "to";
+                self.effect_state(
+                    &format!("{path}/{state}"),
+                    preset.get(state),
+                    shadow.then_some(&shadows[..]),
+                );
+            }
+
+            // A scroll effect follows the scroll position, so it has no duration of its own...
+            for (key, names) in [("duration", &durations), ("easing", &easings)] {
+                match preset.get(key) {
+                    Some(_) if trigger == "scroll" => {
+                        self.add(&format!("{path}/{key}"), "isn't used by a scroll effect")
+                    }
+                    Some(value)
+                        if !value
+                            .as_str()
+                            .is_some_and(|value| names.iter().any(|name| name == value)) =>
+                    {
+                        self.add(&format!("{path}/{key}"), format!("must name one of the theme's {key}s"))
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// One end of an effect. `shadows` is the theme's shadow names where a shadow may change, `None` elsewhere.
+    fn effect_state(&mut self, path: &str, value: Option<&Value>, shadows: Option<&[String]>) {
+        let Some(state) = value.and_then(Value::as_object).filter(|state| !state.is_empty()) else {
+            return self.add(path, "must name at least one thing that changes");
+        };
+
+        for (key, value) in state {
+            let path = format!("{path}/{key}");
+            let number = value.as_f64();
+            let valid = match key.as_str() {
+                "opacity" => number.is_some_and(|number| (0.0..=1.0).contains(&number)),
+                "scale" => number.is_some_and(|number| (0.1..=3.0).contains(&number)),
+                "rotate" => number.is_some_and(|number| (-360.0..=360.0).contains(&number)),
+                "translateX" | "translateY" => value.as_str().is_some_and(|text| OFFSET.is_match(text)),
+                "blur" => value.as_str().is_some_and(|text| LENGTH.is_match(text)),
+                "shadow" => match (shadows, value.as_str()) {
+                    (Some(shadows), Some(name)) => shadows.iter().any(|shadow| shadow == name),
+                    _ => false,
+                },
+                _ => {
+                    self.add(&path, "isn't something an effect can change");
+                    continue;
+                }
+            };
+
+            if !valid {
+                self.add(
+                    &path,
+                    match key.as_str() {
+                        "opacity" => "must be a number from 0 to 1",
+                        "scale" => "must be a number from 0.1 to 3",
+                        "rotate" => "must be degrees, from -360 to 360",
+                        "blur" => "must be a length, such as 4px",
+                        "shadow" => "must name one of the theme's shadows, and only a hover effect changes it",
+                        _ => "must be a length or percentage, such as 2rem or 10%",
+                    },
+                );
+            }
+        }
+    }
+
     fn breakpoints(&mut self, value: Option<&Value>) {
         let Some(sizes) = self.object("/breakpoints", value) else {
             return;

@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+import { EffectsEditor } from './effects-editor';
 import { FontEditor } from './font-editor';
 import {
     AddName,
@@ -146,6 +147,12 @@ export function TokenEditor({ tokens, onChange, error }: Props) {
                 </Section>
                 <Section title="Easings" description="The pace of a transition or animation.">
                     <TokenGroup {...group('easing')} />
+                </Section>
+                <Section
+                    title="Effect presets"
+                    description="Named animations that blocks can use: as they scroll into view, as the page scrolls past, or on hover. People who ask for less motion don't get them."
+                >
+                    <EffectsEditor tokens={tokens} edit={edit} error={error} />
                 </Section>
             </TabsContent>
         </Tabs>

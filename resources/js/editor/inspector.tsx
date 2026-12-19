@@ -21,6 +21,7 @@ import { PropsForm } from './props-form';
 import type { Device } from './responsive';
 import { StylePanel } from './style-panel';
 import { StyleTab } from './style-tab';
+import { EffectsPicker } from './effects-picker';
 import { ThemeOverridesEditor } from './theme-overrides';
 
 type InspectorProps = {
@@ -32,6 +33,7 @@ type InspectorProps = {
     onAnchor: (anchor: string | undefined, key: string) => void;
     onStyle: (style: StyleObject | undefined, key: string) => void;
     onTheme: (theme: ThemeOverrides | undefined) => void;
+    onEffects: (effects: string[] | undefined) => void;
     /** The page values props can show instead of typed ones. */
     binding: BindingContext;
     device: Device;
@@ -47,6 +49,7 @@ export function Inspector({
     onAnchor,
     onStyle,
     onTheme,
+    onEffects,
     binding,
     device,
     onDevice,
@@ -166,6 +169,18 @@ export function Inspector({
                     </TabsContent>
                     <TabsContent value="advanced" className="grid gap-3 p-4">
                         <AnchorField block={block} serverError={anchorError} onChange={onAnchor} />
+                        {definition.accepts?.effects && (
+                            <div className="grid gap-2">
+                                <div>
+                                    <h3 className="text-[13px] font-semibold">Effects</h3>
+                                    <p className="text-[13px] text-muted-foreground">
+                                        Animations from the theme. Published pages skip them for people who ask for less
+                                        motion.
+                                    </p>
+                                </div>
+                                <EffectsPicker value={block.effects} onChange={onEffects} />
+                            </div>
+                        )}
                         <div className="mt-2 border-t pt-4">
                             <h3 className="text-[13px] font-semibold">Custom CSS properties</h3>
                             <p className="text-[13px] text-muted-foreground">

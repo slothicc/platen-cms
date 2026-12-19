@@ -229,7 +229,7 @@ export function withoutEmptyStyles(blocks: BlockNode[]): BlockNode[] {
 }
 
 /** Sets an optional field on a block, or removes it when `value` is `undefined`. */
-export function withField<Key extends 'variant' | 'anchor' | 'style' | 'theme'>(
+export function withField<Key extends 'variant' | 'anchor' | 'style' | 'theme' | 'effects'>(
     block: BlockNode,
     key: Key,
     value: BlockNode[Key],

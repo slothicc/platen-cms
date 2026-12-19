@@ -1,5 +1,6 @@
 import defaultTheme from '../../theme.default.json';
 
+import type { EffectPreset } from './effects.ts';
 import { isSafeCss } from './style.ts';
 
 /** Design tokens as stored in the theme document, and the CSS that every rendered page starts from. */
@@ -25,6 +26,7 @@ export type Tokens = {
     container: Record<string, string>;
     duration: Record<string, string>;
     easing: Record<string, string>;
+    effects: Record<string, EffectPreset>;
 };
 
 /** The theme a new site starts from. Rust embeds the same file, so the two agree. */

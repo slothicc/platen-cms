@@ -222,6 +222,6 @@ export function defineBlock<Props extends z.ZodType>(definition: BlockDefinition
 export type BlockComponentProps<Props> = {
     props: Props;
     /** Spread onto the block's root element: it carries the hooks its compiled styles target. */
-    attributes: { 'data-block': string; className: string; id?: string };
+    attributes: { 'data-block': string; className: string; id?: string; 'data-effect'?: string };
     children?: ReactNode;
 };

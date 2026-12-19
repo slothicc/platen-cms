@@ -66,7 +66,12 @@ function RenderBlock({ block, override }: { block: PreparedBlock; override?: Blo
     return (
         <Component
             props={block.props}
-            attributes={{ 'data-block': block.id, className: `pb-${block.type}`, id: block.anchor }}
+            attributes={{
+                'data-block': block.id,
+                className: `pb-${block.type}`,
+                id: block.anchor,
+                'data-effect': block.effects?.join(' '),
+            }}
         >
             {block.children.length > 0 && <BlockTree blocks={block.children} override={override} />}
         </Component>

@@ -122,6 +122,62 @@ fn names_are_lowercase_words_and_unknown_groups_are_rejected() {
     assert_eq!(found, ["/motion", "/radius/Big One"]);
 }
 
+#[test]
+fn effects_follow_their_trigger() {
+    for (path, value) in [
+        ("/effects/reveal-up/trigger", json!("on-click")),
+        ("/effects/reveal-up/to", json!({ "opacity": 1 })),
+        ("/effects/reveal-up/from", json!({})),
+        ("/effects/reveal-up/from", json!({ "opacity": 2 })),
+        ("/effects/reveal-up/from", json!({ "translateY": "url(x)" })),
+        ("/effects/reveal-up/from", json!({ "color": "red" })),
+        ("/effects/reveal-up/from", json!({ "shadow": "card" })),
+        ("/effects/reveal-up/duration", json!("glacial")),
+        ("/effects/reveal-up/easing", json!("bounce")),
+        ("/effects/hover-lift/from", json!({ "opacity": 0 })),
+        ("/effects/hover-lift/to", json!({ "shadow": "missing" })),
+        ("/effects/parallax-slow/duration", json!("slow")),
+        (
+            "/effects/Bad Name",
+            json!({ "trigger": "hover", "to": { "scale": 1.1 } }),
+        ),
+    ] {
+        let invalid = problems(&with(path, value.clone()));
+        assert!(!invalid.is_empty(), "{path}: {value}");
+        assert!(
+            invalid.iter().all(|found| found.starts_with("/effects/")),
+            "{path}: {invalid:?}"
+        );
+    }
+
+    for (path, missing) in [
+        ("/effects/fade-in", "from"),
+        ("/effects/hover-lift", "to"),
+        ("/effects/parallax-slow", "from"),
+    ] {
+        let mut theme = theme::default_content();
+        theme
+            .pointer_mut(path)
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .remove(missing);
+        assert_eq!(problems(&theme), [format!("{path}/{missing}")]);
+    }
+}
+
+#[test]
+fn effects_may_be_added_and_removed() {
+    let mut theme = with(
+        "/effects/spin-in",
+        json!({ "trigger": "in-view", "from": { "rotate": -12, "blur": "4px", "translateX": "-10%" }, "duration": "fast" }),
+    );
+    assert_eq!(problems(&theme), Vec::<String>::new());
+
+    theme["effects"] = json!({});
+    assert_eq!(problems(&theme), Vec::<String>::new());
+}
+
 #[laravel::test]
 async fn the_theme_starts_from_the_default(_app: Application) -> laravel::Result<()> {
     let editor = User::factory().role(Role::Editor).create().await?;

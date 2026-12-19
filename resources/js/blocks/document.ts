@@ -22,6 +22,8 @@ export type PreparedBlock = {
     id: string;
     type: string;
     anchor?: string;
+    /** The theme's effect presets this block uses. */
+    effects?: string[];
     definition: BlockDefinition | null;
     props: unknown;
     /** Why the block can't be rendered, for blocks that fail their schema or have an unknown type. */
@@ -33,6 +35,15 @@ const safeId = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function blockSelector(id: string) {
     return `[data-block="${id}"]`;
+}
+
+/** The effects a block names, without anything that isn't a plain preset name. */
+function effectNames(node: BlockNode) {
+    const names = Array.isArray(node.effects)
+        ? node.effects.filter((name) => typeof name === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name))
+        : [];
+
+    return names.length > 0 ? names : undefined;
 }
 
 function isNode(value: unknown): value is BlockNode {
@@ -110,6 +121,7 @@ export function prepareBlocks(blocks: unknown, tokens: Tokens = defaultTokens, s
                     id: node.id,
                     type: node.type,
                     anchor: node.anchor,
+                    effects: effectNames(node),
                     definition,
                     props: null,
                     problem,
@@ -127,6 +139,7 @@ export function prepareBlocks(blocks: unknown, tokens: Tokens = defaultTokens, s
                     id: node.id,
                     type: node.type,
                     anchor: node.anchor,
+                    effects: effectNames(node),
                     definition,
                     props: null,
                     problem,
@@ -144,6 +157,7 @@ export function prepareBlocks(blocks: unknown, tokens: Tokens = defaultTokens, s
                 id: node.id,
                 type: node.type,
                 anchor: node.anchor,
+                effects: effectNames(node),
                 definition,
                 props: parsed.data,
                 problem: null,

@@ -335,6 +335,9 @@ function Editor({
             onTheme={(theme) =>
                 change((blocks) => updateBlock(blocks, selected.id, (block) => withField(block, 'theme', theme)))
             }
+            onEffects={(effects) =>
+                change((blocks) => updateBlock(blocks, selected.id, (block) => withField(block, 'effects', effects)))
+            }
             binding={binding}
             device={device}
             onDevice={setDevice}

@@ -1,5 +1,5 @@
 {
-    "schema_version": 2,
+    "schema_version": 3,
     "schemes": {
         "light": {
             "surface": "#ffffff",
@@ -63,5 +63,31 @@
     "gradient": { "aurora": "linear-gradient(120deg, var(--color-primary), #ec4899)" },
     "container": { "narrow": "42rem", "default": "72rem", "wide": "90rem" },
     "duration": { "fast": "150ms", "slow": "600ms" },
-    "easing": { "out": "cubic-bezier(.16,1,.3,1)" }
+    "easing": { "out": "cubic-bezier(.16,1,.3,1)" },
+    "effects": {
+        "fade-in": { "trigger": "in-view", "from": { "opacity": 0 }, "duration": "slow", "easing": "out" },
+        "reveal-up": {
+            "trigger": "in-view",
+            "from": { "opacity": 0, "translateY": "2rem" },
+            "duration": "slow",
+            "easing": "out"
+        },
+        "scale-in": {
+            "trigger": "in-view",
+            "from": { "opacity": 0, "scale": 0.92 },
+            "duration": "slow",
+            "easing": "out"
+        },
+        "hover-lift": {
+            "trigger": "hover",
+            "to": { "translateY": "-4px", "shadow": "float" },
+            "duration": "fast",
+            "easing": "out"
+        },
+        "parallax-slow": {
+            "trigger": "scroll",
+            "from": { "translateY": "-10%" },
+            "to": { "translateY": "10%" }
+        }
+    }
 }
