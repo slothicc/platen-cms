@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{AuthorType, Role, User};
 
-/// A file in the media library: an image, a video or a document, stored on `disk` at `path`. Pages and
+/// A file in the media library: an image, a video, a web font or a document, stored on `disk` at `path`. Pages and
 /// records refer to it by id.
 #[model(table = "media")]
 pub struct Media {
@@ -52,6 +52,7 @@ pub struct Variant {
 pub enum MediaKind {
     Image,
     Video,
+    Font,
     Document,
 }
 
@@ -61,6 +62,7 @@ impl MediaKind {
         match self {
             MediaKind::Image => "image/",
             MediaKind::Video => "video/",
+            MediaKind::Font => "font/",
             MediaKind::Document => "application/",
         }
     }
@@ -71,6 +73,7 @@ impl Media {
         match self.mime_type.split('/').next() {
             Some("image") => MediaKind::Image,
             Some("video") => MediaKind::Video,
+            Some("font") => MediaKind::Font,
             _ => MediaKind::Document,
         }
     }

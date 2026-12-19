@@ -34,6 +34,7 @@ pub struct NewMedia {
             "image/webp",
             "video/mp4",
             "video/webm",
+            "application/font-woff",
             "application/pdf"
         ),
         max_kilobytes(51200)
@@ -73,8 +74,17 @@ pub async fn index(
     user.authorize(MediaPolicy::view_any, ()).await?;
 
     let found = Media::query()
-        .filter(filters.q.as_ref().map(|q| Media::filename.contains(q) | Media::alt.contains(q)))
-        .filter(filters.kind.map(|kind| Media::mime_type.starts_with(kind.mime_prefix())))
+        .filter(
+            filters
+                .q
+                .as_ref()
+                .map(|q| Media::filename.contains(q) | Media::alt.contains(q)),
+        )
+        .filter(
+            filters
+                .kind
+                .map(|kind| Media::mime_type.starts_with(kind.mime_prefix())),
+        )
         .order_by(Media::created_at.desc())
         .order_by(Media::id.desc())
         .paginate(48)
@@ -110,7 +120,7 @@ pub async fn store(
     Valid(input): Valid<NewMedia>,
 ) -> laravel::Result<Created<Value>> {
     let file = input.file;
-    let mime_type = file.content_type().or_abort(422)?.to_owned();
+    let mime_type = mime_type_of(&file).or_abort(422)?.to_owned();
     let (width, height) = match mime_type.starts_with("image/") {
         true => dimensions(file.path()).unzip(),
         false => (None, None),
@@ -179,4 +189,14 @@ fn dimensions(path: &Path) -> Option<(i32, i32)> {
         .ok()?;
 
     Some((i32::try_from(width).ok()?, i32::try_from(height).ok()?))
+}
+
+/// What the file's bytes say it is. Both kinds of web font are detected as `application/font-woff`,
+/// and are filed under their own `font/` types so the library can tell them from documents.
+fn mime_type_of(file: &UploadedFile) -> Option<&str> {
+    match (file.content_type()?, file.extension()) {
+        ("application/font-woff", Some("woff2")) => Some("font/woff2"),
+        ("application/font-woff", _) => Some("font/woff"),
+        (mime_type, _) => Some(mime_type),
+    }
 }

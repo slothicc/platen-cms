@@ -187,7 +187,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, page: Document) -> l
 
     Ok(inertia::render(
         "pages/Edit",
-        props! { page, draft, workingCopy => working_copy, lock, pages, fields, relations, tokens => theme::tokens().await?, can },
+        props! { page, draft, workingCopy => working_copy, lock, pages, fields, relations, siteTheme => theme::site().await?, can },
     ))
 }
 

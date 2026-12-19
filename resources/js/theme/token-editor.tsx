@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+import { FontEditor } from './font-editor';
 import {
     AddName,
     ColourInput,
@@ -300,15 +301,13 @@ function Typography({ tokens, edit, error }: SectionProps) {
         <>
             <Section
                 title="Fonts"
-                description="Font stacks, tried in order. Uploading your own fonts comes with the media library."
+                description="Each font lists fallbacks, tried in order, and can use a .woff2 or .woff file from the media library. The site serves its own files, with no third-party font requests."
             >
-                <TokenGroup
-                    group="fonts"
-                    values={tokens.fonts}
+                <FontEditor
+                    fonts={tokens.fonts}
                     required={required(defaultTokens.fonts)}
                     error={error}
-                    placeholder="Inter, sans-serif"
-                    onChange={(values) => edit((draft) => void (draft.fonts = values))}
+                    onChange={(fonts) => edit((draft) => void (draft.fonts = fonts))}
                 />
             </Section>
 

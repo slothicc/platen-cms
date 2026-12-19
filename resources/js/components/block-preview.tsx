@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { AssetsProvider, mediaIds } from '@/blocks/assets';
 import { type BindingScope, prepareBlocks } from '@/blocks/document';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
-import { baseCss, tokensCss } from '@/blocks/tokens';
-import { useTokens } from '@/blocks/tokens-context';
+import { baseCss, fontFaceCss, tokensCss } from '@/blocks/tokens';
+import { useFontFiles, useTokens } from '@/blocks/tokens-context';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useMediaItems } from '@/media/library';
 
@@ -82,7 +82,8 @@ export function BlockPreview({
         () => prepareBlocks(blocks, tokens.breakpoints, scope),
         [blocks, tokens.breakpoints, scope],
     );
-    const themeCss = useMemo(() => tokensCss(tokens), [tokens]);
+    const fontFiles = useFontFiles();
+    const themeCss = useMemo(() => fontFaceCss(tokens, fontFiles) + tokensCss(tokens), [tokens, fontFiles]);
     const { items: assets } = useMediaItems(mediaIds(prepared.blocks));
 
     useEffect(() => {

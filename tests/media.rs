@@ -1,8 +1,8 @@
 use app::jobs::MakeImageVariants;
 use app::models::{AuthorType, FocalPoint, Media, Role, User};
 use laravel::http::client::Attachment;
-use laravel::{queue, storage};
 use laravel::testing::prelude::*;
+use laravel::{queue, storage};
 use serde_json::json;
 
 #[laravel::test]
@@ -37,6 +37,14 @@ async fn people_who_write_upload_files_to_the_library(app: Application) -> larav
         .await
         .assert_created()
         .assert_json_path("kind", "document");
+    app.post("/admin/media")
+        .acting_as(&author)
+        .header("accept", "application/json")
+        .attach("file", Attachment::from_data(woff2(), "Fraunces.woff2"))
+        .await
+        .assert_created()
+        .assert_json_path("kind", "font");
+
     queue.assert_pushed_times::<MakeImageVariants>(1);
 
     Ok(())
@@ -51,7 +59,10 @@ async fn only_media_files_are_accepted(app: Application) -> laravel::Result<()> 
     app.post("/admin/media")
         .acting_as(&editor)
         .header("accept", "application/json")
-        .attach("file", Attachment::from_data(b"<svg onload=\"alert(1)\"/>".to_vec(), "logo.svg"))
+        .attach(
+            "file",
+            Attachment::from_data(b"<svg onload=\"alert(1)\"/>".to_vec(), "logo.svg"),
+        )
         .await
         .assert_invalid(&["file"]);
 
@@ -169,7 +180,10 @@ async fn files_are_removed_with_their_library_entry(app: Application) -> laravel
 #[laravel::test]
 async fn the_picker_searches_and_looks_up_files(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().role(Role::Viewer).create().await?;
-    let harbour = Media::factory().state(|media, _| media.filename("harbour.jpg")).create().await?;
+    let harbour = Media::factory()
+        .state(|media, _| media.filename("harbour.jpg"))
+        .create()
+        .await?;
     let video = Media::factory()
         .state(|media, _| media.filename("tour.mp4").mime_type("video/mp4"))
         .create()
@@ -211,4 +225,11 @@ async fn screens_know_who_can_upload(app: Application) -> laravel::Result<()> {
         .equals("auth.can.uploadMedia", false);
 
     Ok(())
+}
+
+/// The start of a WOFF2 file: its signature and enough header for its type to be recognised.
+fn woff2() -> Vec<u8> {
+    let mut bytes = b"wOF2\x00\x01\x00\x00".to_vec();
+    bytes.resize(64, 0);
+    bytes
 }

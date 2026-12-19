@@ -84,6 +84,6 @@ pub async fn show(
 
     Ok(inertia::render(
         "pages/revisions/Show",
-        props! { page, revision, author, changes, fields, tokens => theme::tokens().await? },
+        props! { page, revision, author, changes, fields, siteTheme => theme::site().await? },
     ))
 }

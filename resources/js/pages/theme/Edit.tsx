@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Tokens } from '@/blocks/tokens';
-import { TokensProvider } from '@/blocks/tokens-context';
+import { FontFilesProvider, TokensProvider } from '@/blocks/tokens-context';
 import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { type SaveStatus, useAutosave } from '@/editor/use-autosave';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDateTime } from '@/lib/utils';
+import { useMediaItems } from '@/media/library';
 import { HandoverDialog } from '@/locking/handover-dialog';
 import type { LockState } from '@/locking/heartbeat';
 import { LockBanner } from '@/locking/lock-banner';
@@ -204,6 +205,11 @@ function ThemePreview({ tokens }: { tokens: Tokens }) {
     const shown = schemes.includes(scheme) ? scheme : 'light';
     const darker = schemes.find((name) => name !== shown);
     const blocks = useMemo(() => samplePage(darker), [darker]);
+    // Font files come from the library, so a file just chosen shows before the theme is saved...
+    const { items } = useMediaItems(
+        Object.values(tokens.fonts).flatMap((font) => (font.source === null ? [] : [font.source])),
+    );
+    const fontFiles = useMemo(() => Object.fromEntries([...items].map(([id, item]) => [id, item.url])), [items]);
 
     return (
         <Card className="lg:sticky lg:top-6">
@@ -224,7 +230,9 @@ function ThemePreview({ tokens }: { tokens: Tokens }) {
             <CardContent className="overflow-hidden pt-0">
                 <div className="overflow-hidden rounded-lg border">
                     <TokensProvider value={tokens}>
-                        <BlockPreview blocks={blocks} width={width} scheme={shown} />
+                        <FontFilesProvider value={fontFiles}>
+                            <BlockPreview blocks={blocks} width={width} scheme={shown} />
+                        </FontFilesProvider>
                     </TokensProvider>
                 </div>
             </CardContent>

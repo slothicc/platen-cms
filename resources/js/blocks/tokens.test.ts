@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { defaultTokens, resolvedTokens, tailwindThemeCss, type Tokens, tokensCss } from './tokens.ts';
+import { defaultTokens, fontFaceCss, resolvedTokens, tailwindThemeCss, type Tokens, tokensCss } from './tokens.ts';
 
 const withTokens = (change: (tokens: Tokens) => void) => {
     const tokens = structuredClone(defaultTokens);
@@ -65,4 +65,35 @@ test('code blocks get utilities from the theme and nothing else', async () => {
     expect(css).toContain('border-radius: var(--radius-lg)');
     expect(css).toContain('max-width: var(--container-narrow)');
     expect(css).not.toContain('red-500');
+});
+
+const uploaded = (tokens: Tokens) => {
+    tokens.fonts.heading = { stack: 'serif', family: 'Fraunces', source: 12, weight: '100 900' };
+};
+
+test('a font with a file leads with its own family and gets a font-face', () => {
+    const tokens = withTokens(uploaded);
+
+    expect(resolvedTokens(tokens).font.heading).toBe('"Fraunces", serif');
+    expect(tokensCss(tokens)).toContain('--font-heading:"Fraunces", serif;');
+    expect(fontFaceCss(tokens, { 12: '/storage/media/fraunces.woff2' })).toBe(
+        '@font-face{font-family:"Fraunces";src:url("/storage/media/fraunces.woff2");font-weight:100 900;font-display:swap}',
+    );
+});
+
+test('fonts without a known file fall back to their stack', () => {
+    const tokens = withTokens(uploaded);
+
+    expect(fontFaceCss(tokens, {})).toBe('');
+    expect(fontFaceCss(defaultTokens, { 12: '/x.woff2' })).toBe('');
+    expect(resolvedTokens(defaultTokens).font.body).toBe(defaultTokens.fonts.body.stack);
+});
+
+test('urls and names that could break out of the font-face are not used', () => {
+    const tokens = withTokens(uploaded);
+
+    expect(fontFaceCss(tokens, { 12: '/a.woff2");}body{display:none;/*' })).not.toContain('"}body');
+    tokens.fonts.heading!.family = 'Fraunces";}body{display:none';
+    expect(fontFaceCss(tokens, { 12: '/a.woff2' })).toBe('');
+    expect(resolvedTokens(tokens).font.heading).toBe('serif');
 });

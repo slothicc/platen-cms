@@ -51,7 +51,7 @@ async fn the_editor_opens_on_the_draft(app: Application) -> laravel::Result<()> 
         .equals("draft.id", page.draft_revision_id.unwrap())
         .equals("draft.content", page_with_heading("About us"))
         .equals("workingCopy", Value::Null)
-        .equals("tokens", app::theme::default_content())
+        .equals("siteTheme.tokens", app::theme::default_content())
         .equals("can.design", true);
 
     app.get(format!("/admin/pages/{}/edit", page.id))

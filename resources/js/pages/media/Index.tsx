@@ -27,6 +27,7 @@ type Props = {
 const kinds: { value: MediaKind; label: string }[] = [
     { value: 'image', label: 'Images' },
     { value: 'video', label: 'Videos' },
+    { value: 'font', label: 'Fonts' },
     { value: 'document', label: 'Documents' },
 ];
 

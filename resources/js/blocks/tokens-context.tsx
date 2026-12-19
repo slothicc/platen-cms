@@ -9,6 +9,13 @@ export const TokensProvider = TokensContext.Provider;
 
 export const useTokens = () => useContext(TokensContext);
 
+const FontFilesContext = createContext<Record<number, string | undefined>>({});
+
+/** The URL of each font file the theme uses, by media id. */
+export const FontFilesProvider = FontFilesContext.Provider;
+
+export const useFontFiles = () => useContext(FontFilesContext);
+
 /** The theme's tokens by group, with the value each compiles to. */
 export function useTokenValues() {
     const tokens = useTokens();

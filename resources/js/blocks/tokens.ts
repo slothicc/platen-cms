@@ -4,10 +4,13 @@ import { isSafeCss } from './style.ts';
 
 /** Design tokens as stored in the theme document, and the CSS that every rendered page starts from. */
 
+/** A fallback stack, and optionally a font file from the media library that the site serves as `family`. */
+export type FontToken = { stack: string; family: string | null; source: number | null; weight: string | null };
+
 export type Tokens = {
     schema_version: number;
     schemes: Record<string, Record<string, string>>;
-    fonts: Record<string, string>;
+    fonts: Record<string, FontToken>;
     type: {
         fluid: { min_vw: number; max_vw: number };
         base: [number, number];
@@ -50,11 +53,42 @@ function variables(group: string, values: Record<string, string>) {
         .map(([name, value]) => `--${group}-${name}:${value};`);
 }
 
+const familyPattern = /^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/;
+const weightPattern = /^[1-9]00( [1-9]00)?$/;
+
+/** The font as CSS lists it: its own file's family first when it has one, then the fallbacks. */
+export function fontStack(font: FontToken) {
+    return font.source !== null && font.family && familyPattern.test(font.family)
+        ? `"${font.family}", ${font.stack}`
+        : font.stack;
+}
+
+/**
+ * `@font-face` rules for the theme's own font files. `files` maps a media id to its URL; fonts whose file
+ * isn't known are left out, so an unsaved or removed file falls back to its stack.
+ */
+export function fontFaceCss(tokens: Tokens, files: Record<number, string | undefined>) {
+    return Object.values(tokens.fonts)
+        .flatMap((font) => {
+            const url = font.source === null ? undefined : files[font.source];
+            const valid =
+                url && font.family && familyPattern.test(font.family) && weightPattern.test(font.weight ?? '');
+
+            return valid
+                ? [
+                      `@font-face{font-family:"${font.family}";src:url("${url.replace(/["\\\n\r]/g, encodeURIComponent)}");` +
+                          `font-weight:${font.weight};font-display:swap}`,
+                  ]
+                : [];
+        })
+        .join('');
+}
+
 /** Each group's tokens with the value they compile to, such as a type step as its `clamp()` size. */
 export function resolvedTokens(tokens: Tokens): Record<string, Record<string, string>> {
     return {
         color: tokens.schemes.light ?? {},
-        font: tokens.fonts,
+        font: Object.fromEntries(Object.entries(tokens.fonts).map(([name, font]) => [name, fontStack(font)])),
         type: Object.fromEntries(
             Object.entries(tokens.type.steps).map(([name, step]) => [name, fluidSize(step, tokens.type)]),
         ),

@@ -1,6 +1,7 @@
 use app::actions::theme as theme_actions;
-use app::models::{Document, DocumentKind, Revision, Role, User};
+use app::models::{Document, DocumentKind, Media, Revision, Role, User};
 use app::theme;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -240,6 +241,73 @@ async fn autosaving_keeps_unfinished_tokens_without_checking_them(app: Applicati
         .assert_inertia()
         .equals("workingCopy.content", unfinished)
         .equals("workingCopy.mine", true);
+
+    Ok(())
+}
+
+fn with_font(source: Value) -> Value {
+    with(
+        "/fonts/heading",
+        json!({ "stack": "serif", "family": "Fraunces", "source": source, "weight": "100 900" }),
+    )
+}
+
+#[test]
+fn a_font_file_comes_with_its_family_and_weight() {
+    assert_eq!(problems(&with_font(json!(12))), Vec::<String>::new());
+    assert_eq!(problems(&with_font(json!(0))), ["/fonts/heading/source"]);
+    assert_eq!(problems(&with_font(json!("12"))), ["/fonts/heading/source"]);
+
+    let mut theme = with_font(json!(12));
+    theme["fonts"]["heading"]["weight"] = json!(null);
+    assert_eq!(problems(&theme), ["/fonts/heading"]);
+
+    let mut theme = with_font(json!(12));
+    theme["fonts"]["heading"]["family"] = json!("Fraunces; } a {");
+    assert_eq!(problems(&theme), ["/fonts/heading/family"]);
+
+    let mut theme = with_font(json!(null));
+    theme["fonts"]["heading"]["weight"] = json!(null);
+    assert_eq!(problems(&theme), ["/fonts/heading"]);
+
+    let mut theme = with_font(json!(12));
+    theme["fonts"]["heading"]["weight"] = json!("bold");
+    assert_eq!(problems(&theme), ["/fonts/heading/weight"]);
+
+    assert_eq!(problems(&with("/fonts/heading", json!("serif"))), ["/fonts/heading"]);
+}
+
+#[laravel::test]
+async fn font_files_must_be_web_fonts_in_the_library(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().role(Role::Editor).create().await?;
+    let document = theme_actions::document(&editor).await?;
+    let base = document.draft_revision_id.unwrap();
+    let photo = Media::factory().create().await?;
+    let font = create!(Media::factory() {
+        path: "media/2026/12/fraunces.woff2",
+        filename: "fraunces.woff2",
+        mime_type: "font/woff2",
+        width: None::<i32>,
+        height: None::<i32>,
+    })
+    .await?;
+
+    for source in [json!(photo.id), json!(font.id + 1000)] {
+        app.put("/admin/theme")
+            .acting_as(&editor)
+            .json(json!({ "base_revision_id": base, "content": with_font(source) }))
+            .await
+            .assert_invalid(&["content.fonts.heading.source"]);
+    }
+
+    app.put("/admin/theme")
+        .acting_as(&editor)
+        .json(json!({ "base_revision_id": base, "content": with_font(json!(font.id)) }))
+        .await
+        .assert_redirect_to("/admin/theme");
+
+    let site = theme_actions::site().await?;
+    assert_eq!(site["fontFiles"][font.id.to_string()], json!(font.url().await?));
 
     Ok(())
 }

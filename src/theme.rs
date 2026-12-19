@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::blocks::{ContentError, InvalidContent, check_raw_css};
 
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 const DEFAULT: &str = include_str!("../resources/theme.default.json");
 
@@ -20,6 +20,8 @@ static COLOUR: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
+static FAMILY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[A-Za-z0-9][A-Za-z0-9 \-]{0,63}\z").unwrap());
+static WEIGHT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[1-9]00( [1-9]00)?\z").unwrap());
 static LENGTH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A([0-9]+(\.[0-9]+)?)(rem|em|px)\z").unwrap());
 
 const MAX_NAMES: usize = 64;
@@ -81,6 +83,17 @@ pub fn validate(content: &Value) -> Result<(), InvalidContent> {
     }
 
     check.finish()
+}
+
+/// The media library files the theme's fonts use, with where each is in the theme.
+pub fn font_files(content: &Value) -> Vec<(String, u64)> {
+    let fonts = content.get("fonts").and_then(Value::as_object);
+
+    fonts
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, font)| Some((format!("/fonts/{name}/source"), font.get("source")?.as_u64()?)))
+        .collect()
 }
 
 #[derive(Default)]
@@ -192,8 +205,70 @@ impl Check {
         }
     }
 
+    /// A font is a fallback stack, and optionally an uploaded file that the site serves itself as `family`.
     fn fonts(&mut self, value: Option<&Value>) {
-        self.group("/fonts", value, &FONTS, css_value);
+        let Some(fonts) = self.object("/fonts", value) else {
+            return;
+        };
+
+        for name in FONTS.iter().filter(|name| !fonts.contains_key(**name)) {
+            self.add(&format!("/fonts/{name}"), "is needed: blocks use it");
+        }
+
+        for (name, font) in fonts {
+            let path = format!("/fonts/{name}");
+            if !NAME.is_match(name) {
+                self.add(&path, "names use lowercase letters, numbers and dashes");
+                continue;
+            }
+
+            let Some(font) = font.as_object() else {
+                self.add(&path, "must be an object with a stack, family, source and weight");
+                continue;
+            };
+
+            match font.get("stack") {
+                Some(stack) => {
+                    if let Err(message) = css_value(stack) {
+                        self.add(&format!("{path}/stack"), message);
+                    }
+                }
+                None => self.add(&format!("{path}/stack"), "is needed"),
+            }
+
+            let family = font.get("family").filter(|family| !family.is_null());
+            let source = font.get("source").filter(|source| !source.is_null());
+            let weight = font.get("weight").filter(|weight| !weight.is_null());
+
+            if family.is_some_and(|family| !family.as_str().is_some_and(|family| FAMILY.is_match(family))) {
+                self.add(
+                    &format!("{path}/family"),
+                    "must be a font name of letters, numbers, spaces and dashes",
+                );
+            }
+            if source.is_some_and(|source| source.as_u64().is_none_or(|id| id == 0)) {
+                self.add(&format!("{path}/source"), "must be a font file from the media library");
+            }
+            if weight.is_some_and(|weight| !weight.as_str().is_some_and(|weight| WEIGHT.is_match(weight))) {
+                self.add(
+                    &format!("{path}/weight"),
+                    "must be a weight such as 400, or a range such as 100 900",
+                );
+            }
+
+            // A font file needs its name and its weight, and a name or weight alone has no file to describe...
+            if source.is_some() && (family.is_none() || weight.is_none()) {
+                self.add(&path, "needs a family and a weight with its font file");
+            } else if source.is_none() && (family.is_some() || weight.is_some()) {
+                self.add(&path, "needs a font file for its family and weight");
+            }
+        }
+
+        for key in fonts.values().filter_map(Value::as_object).flat_map(Map::keys) {
+            if !["stack", "family", "source", "weight"].contains(&key.as_str()) {
+                self.add("/fonts", format!("`{key}` isn't part of a font"));
+            }
+        }
     }
 
     fn typography(&mut self, value: Option<&Value>) {

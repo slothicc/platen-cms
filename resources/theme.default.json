@@ -1,5 +1,5 @@
 {
-    "schema_version": 1,
+    "schema_version": 2,
     "schemes": {
         "light": {
             "surface": "#ffffff",
@@ -21,9 +21,24 @@
         }
     },
     "fonts": {
-        "heading": "ui-serif, Georgia, Cambria, \"Times New Roman\", serif",
-        "body": "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "mono": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        "heading": {
+            "stack": "ui-serif, Georgia, Cambria, \"Times New Roman\", serif",
+            "family": null,
+            "source": null,
+            "weight": null
+        },
+        "body": {
+            "stack": "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+            "family": null,
+            "source": null,
+            "weight": null
+        },
+        "mono": {
+            "stack": "ui-monospace, SFMono-Regular, Menlo, monospace",
+            "family": null,
+            "source": null,
+            "weight": null
+        }
     },
     "type": {
         "fluid": { "min_vw": 360, "max_vw": 1440 },

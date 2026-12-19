@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 /** A media library file as blocks see it. Whoever renders blocks provides the files they use. */
 export type Asset = {
     url: string;
-    kind: 'image' | 'video' | 'document';
+    kind: 'image' | 'video' | 'font' | 'document';
     width: number | null;
     height: number | null;
     alt: string | null;

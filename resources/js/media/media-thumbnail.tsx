@@ -1,4 +1,4 @@
-import { FileText, Film } from 'lucide-react';
+import { FileText, Film, Type } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -31,7 +31,7 @@ export function MediaThumbnail({
         );
     }
 
-    const Icon = item.kind === 'video' ? Film : FileText;
+    const Icon = item.kind === 'video' ? Film : item.kind === 'font' ? Type : FileText;
 
     return (
         <div

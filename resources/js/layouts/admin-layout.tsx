@@ -5,7 +5,7 @@ import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { defaultTokens, type Tokens } from '@/blocks/tokens';
-import { TokensProvider } from '@/blocks/tokens-context';
+import { FontFilesProvider, TokensProvider } from '@/blocks/tokens-context';
 import { pagesHandle } from '@/collections/schema';
 import { AppLogo } from '@/components/app-logo';
 import { Toaster } from '@/components/ui/toaster';
@@ -80,7 +80,8 @@ function navigation(collections: NavCollection[]): NavSection[] {
 export default function AdminLayout({ children }: { children: ReactNode }) {
     const [menuOpen, setMenuOpen] = useState(false);
     // Screens that preview or edit blocks send the site's theme, so what they show matches the published site...
-    const { tokens } = usePage<SharedProps & { tokens?: Tokens }>().props;
+    const { siteTheme } = usePage<SharedProps & { siteTheme?: { tokens: Tokens; fontFiles: Record<number, string> } }>()
+        .props;
 
     useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
 
@@ -116,7 +117,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
                 <div className="lg:pl-64">
                     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-                        <TokensProvider value={tokens ?? defaultTokens}>{children}</TokensProvider>
+                        <TokensProvider value={siteTheme?.tokens ?? defaultTokens}>
+                            <FontFilesProvider value={siteTheme?.fontFiles ?? {}}>{children}</FontFilesProvider>
+                        </TokensProvider>
                     </main>
                 </div>
 

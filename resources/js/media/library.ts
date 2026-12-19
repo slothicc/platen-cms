@@ -23,6 +23,9 @@ export function rememberMedia(items: MediaItem[]) {
     publish();
 }
 
+/** A file the screen has already fetched. */
+export const knownMedia = (id: number) => known.get(id);
+
 async function get<T>(params: Record<string, string | number | undefined>) {
     const query = new URLSearchParams(
         Object.entries(params).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),

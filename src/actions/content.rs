@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::actions::locking;
 use crate::blocks::{self, ContentError, InvalidContent, SCHEMA_VERSION};
 use crate::collections::{self, RECORD_SCHEMA_VERSION, RecordReference};
-use crate::models::{AuthorType, Collection, Document, DocumentKind, Revision, User, WorkingCopy};
+use crate::models::{AuthorType, Collection, Document, DocumentKind, Media, MediaKind, Revision, User, WorkingCopy};
 use crate::theme;
 
 /// Raised when someone saved the document after the caller started from an older revision.
@@ -210,7 +210,7 @@ async fn validate(
 ) -> laravel::Result<()> {
     match kind {
         DocumentKind::Page => validate_page(content, required).await,
-        DocumentKind::Theme => Ok(theme::validate(content)?),
+        DocumentKind::Theme => validate_theme(content).await,
         DocumentKind::Record => {
             let collection = Collection::find_or_fail(collection_id.or_abort(422)?).await?;
             let references = collections::validate(&collection.schema, content)?;
@@ -237,6 +237,27 @@ async fn validate(
             }
         }
         _ => Ok(()),
+    }
+}
+
+/// A theme's tokens, and that each font file is a web font in the media library.
+async fn validate_theme(content: &Value) -> laravel::Result<()> {
+    theme::validate(content)?;
+
+    let mut errors = Vec::new();
+    for (path, id) in theme::font_files(content) {
+        let font = Media::find(id).await?;
+        if !font.is_some_and(|media| media.kind() == MediaKind::Font) {
+            errors.push(ContentError {
+                path,
+                message: "must be a font file (.woff2 or .woff) from the media library".into(),
+            });
+        }
+    }
+
+    match errors.is_empty() {
+        true => Ok(()),
+        false => Err(InvalidContent { errors }.into()),
     }
 }
 

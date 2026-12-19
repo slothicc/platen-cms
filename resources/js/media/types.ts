@@ -1,4 +1,4 @@
-export type MediaKind = 'image' | 'video' | 'document';
+export type MediaKind = 'image' | 'video' | 'font' | 'document';
 
 /** A media library item, as the server describes it. */
 export type MediaItem = {
@@ -30,10 +30,17 @@ export type Paginated<Item> = {
 };
 
 /** What the library accepts. The server checks each file's contents, not its name. */
-export const acceptedTypes = 'image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,application/pdf';
+export const acceptedTypes =
+    'image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,font/woff2,font/woff,.woff2,.woff,application/pdf';
+export const fontTypes = 'font/woff2,font/woff,.woff2,.woff';
 export const maxUploadBytes = 50 * 1024 * 1024;
 
-export const kindLabels: Record<MediaKind, string> = { image: 'Image', video: 'Video', document: 'Document' };
+export const kindLabels: Record<MediaKind, string> = {
+    image: 'Image',
+    video: 'Video',
+    font: 'Font',
+    document: 'Document',
+};
 
 export function formatBytes(bytes: number) {
     if (bytes < 1024) {

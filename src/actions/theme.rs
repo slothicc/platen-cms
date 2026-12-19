@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::actions::content::{self, NewDocument};
-use crate::models::{Document, DocumentKind, Revision, User};
+use crate::models::{Document, DocumentKind, Media, Revision, User};
 use crate::theme;
 
 /// The site's theme document. A new site has none until someone first opens the theme, which starts it
@@ -41,6 +41,20 @@ pub async fn tokens() -> laravel::Result<Value> {
     };
 
     Ok(draft.map_or_else(theme::default_content, |revision| revision.content))
+}
+
+/// What editors need to show the theme: its tokens, and the URL of each uploaded font file by media id.
+pub async fn site() -> laravel::Result<Value> {
+    let tokens = tokens().await?;
+    let mut font_files = serde_json::Map::new();
+
+    for (_, id) in theme::font_files(&tokens) {
+        if let Some(media) = Media::find(id).await? {
+            font_files.insert(id.to_string(), Value::String(media.url().await?));
+        }
+    }
+
+    Ok(serde_json::json!({ "tokens": tokens, "fontFiles": font_files }))
 }
 
 async fn existing() -> laravel::Result<Option<Document>> {

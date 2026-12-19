@@ -13,13 +13,14 @@ import type { SharedProps } from '@/types';
 import { DropZone } from './drop-zone';
 import { rememberMedia, searchMedia } from './library';
 import { MediaThumbnail } from './media-thumbnail';
-import { acceptedTypes, type MediaItem, type MediaKind } from './types';
+import { acceptedTypes, fontTypes, type MediaItem, type MediaKind } from './types';
 import { UploadList } from './upload-list';
 import { useUploads } from './uploads';
 
 const kinds: { value: MediaKind; label: string }[] = [
     { value: 'image', label: 'Images' },
     { value: 'video', label: 'Videos' },
+    { value: 'font', label: 'Fonts' },
     { value: 'document', label: 'Documents' },
 ];
 
@@ -31,11 +32,14 @@ export function MediaPicker({
     onOpenChange,
     multiple,
     initial,
+    only,
     onChoose,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     multiple: boolean;
+    /** Limits the picker to one kind of file, such as fonts. */
+    only?: MediaKind;
     /** Ids already chosen, selected when the picker opens. */
     initial: number[];
     onChoose: (ids: number[]) => void;
@@ -44,11 +48,11 @@ export function MediaPicker({
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title={multiple ? 'Choose media' : 'Choose a file'}
+            title={only === 'font' ? 'Choose a font file' : multiple ? 'Choose media' : 'Choose a file'}
             description="Pick from the media library, or upload something new."
             className="max-w-4xl"
         >
-            {open && <PickerBody multiple={multiple} initial={initial} onChoose={onChoose} />}
+            {open && <PickerBody multiple={multiple} initial={initial} only={only} onChoose={onChoose} />}
         </Dialog>
     );
 }
@@ -56,16 +60,18 @@ export function MediaPicker({
 function PickerBody({
     multiple,
     initial,
+    only,
     onChoose,
 }: {
     multiple: boolean;
     initial: number[];
+    only?: MediaKind;
     onChoose: (ids: number[]) => void;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canUpload = auth.can.uploadMedia;
     const [query, setQuery] = useState('');
-    const [kind, setKind] = useState<MediaKind | ''>('');
+    const [kind, setKind] = useState<MediaKind | ''>(only ?? '');
     const [results, setResults] = useState<Results | null>(null);
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -134,13 +140,15 @@ function PickerBody({
                         onChange={(event) => setQuery(event.target.value)}
                     />
                 </div>
-                <SegmentedControl
-                    label="Kind of file"
-                    value={kind}
-                    options={kinds}
-                    deselectable
-                    onValueChange={setKind}
-                />
+                {!only && (
+                    <SegmentedControl
+                        label="Kind of file"
+                        value={kind}
+                        options={kinds}
+                        deselectable
+                        onValueChange={setKind}
+                    />
+                )}
                 {canUpload && (
                     <Button variant="outline" className="sm:ml-auto" onClick={() => picker.current?.click()}>
                         <Upload />
@@ -151,7 +159,7 @@ function PickerBody({
                     ref={picker}
                     type="file"
                     multiple={multiple}
-                    accept={acceptedTypes}
+                    accept={only === 'font' ? fontTypes : acceptedTypes}
                     className="hidden"
                     onChange={(event) => {
                         upload([...(event.target.files ?? [])]);
