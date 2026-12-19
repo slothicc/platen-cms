@@ -1,3 +1,4 @@
+import type { SchemaField } from '../collections/schema.ts';
 import type { Starter } from '../blocks/define.ts';
 import type { BlockNode } from '../blocks/document.ts';
 import type { ThemeOverrides } from '../blocks/tokens.ts';
@@ -12,6 +13,11 @@ export type PageContent = {
     /** Token overrides for the whole page. */
     theme?: ThemeOverrides;
     blocks: BlockNode[];
+    /** A pattern is edited as a page whose settings are these, with no template or meta of its own. */
+    description?: string;
+    category?: string;
+    parameters?: SchemaField[];
+    defaults?: Record<string, unknown>;
 };
 
 export function newBlockId(type: string) {

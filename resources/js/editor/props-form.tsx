@@ -3,6 +3,7 @@ import { DynamicIcon, type IconName, iconNames } from 'lucide-react/dynamic';
 import type { ReactNode } from 'react';
 
 import { isBound } from '@/blocks/binding';
+import { isParam } from '@/blocks/patterns';
 import { shapePaths } from '@/blocks/shape/paths';
 import { type Tokens } from '@/blocks/tokens';
 import { useTokens } from '@/blocks/tokens-context';
@@ -15,8 +16,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { MediaInput } from '@/media/media-input';
 
 import { bindable, bindOptions } from './bindings';
-import { BindButton, type BindingContext, BoundControl } from './bound-field';
+import { BindButton, type BindingContext, BoundControl, ParamButton, ParamControl } from './bound-field';
 import { type Field, humanize } from './fields';
+import { paramOptions } from './parameters';
 import { ChoiceToggles, JsonInput, RelationInput } from './form-controls';
 import { LinkField } from './link-picker';
 import type { RichTextDoc } from './rich-text';
@@ -55,6 +57,21 @@ export function PropsForm({ fields, values, errors, onChange, scope, binding }: 
                 const value = values[field.name];
                 const options = binding && bindable(field.kind) ? bindOptions(binding.fields, field.kind) : [];
 
+                const parameters = binding?.parameters ? paramOptions(binding.parameters, field.kind) : [];
+
+                if (isParam(value)) {
+                    return (
+                        <ParamControl
+                            key={field.name}
+                            field={field}
+                            value={value}
+                            options={parameters}
+                            error={errors[field.name]}
+                            onChange={(next) => set(field.name, next)}
+                        />
+                    );
+                }
+
                 if (isBound(value)) {
                     return (
                         <BoundControl
@@ -80,8 +97,14 @@ export function PropsForm({ fields, values, errors, onChange, scope, binding }: 
                         errors={errors}
                         scope={`${scope}.${field.name}`}
                         aside={
-                            binding?.editable &&
-                            first && <BindButton onBind={() => set(field.name, { $bind: first.path })} />
+                            binding?.editable && (
+                                <span className="flex items-center gap-1">
+                                    {parameters[0] && (
+                                        <ParamButton onUse={() => set(field.name, { $param: parameters[0]!.handle })} />
+                                    )}
+                                    {first && <BindButton onBind={() => set(field.name, { $bind: first.path })} />}
+                                </span>
+                            )
                         }
                     />
                 );

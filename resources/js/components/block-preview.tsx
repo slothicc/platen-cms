@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { AssetsProvider, mediaIds } from '@/blocks/assets';
 import { type BindingScope, prepareBlocks } from '@/blocks/document';
+import { useExpandedBlocks } from '@/blocks/patterns-context';
 import { type BlockOverride, BlockTree } from '@/blocks/render';
 import { baseCss, fontFaceCss, overrideCss, type ThemeOverrides, tokensCss } from '@/blocks/tokens';
 import { useFontFiles, useTokens } from '@/blocks/tokens-context';
@@ -81,7 +82,8 @@ export function BlockPreview({
     const [body, setBody] = useState<HTMLElement | null>(null);
     const [height, setHeight] = useState(240);
     const tokens = useTokens();
-    const prepared = useMemo(() => prepareBlocks(blocks, tokens, scope), [blocks, tokens, scope]);
+    const expanded = useExpandedBlocks(blocks).blocks;
+    const prepared = useMemo(() => prepareBlocks(expanded, tokens, scope), [expanded, tokens, scope]);
     const fontFiles = useFontFiles();
     const pageOverrides = useMemo(() => overrideCss('.pb-root', theme, tokens), [theme, tokens]);
     const themeCss = useMemo(() => fontFaceCss(tokens, fontFiles) + tokensCss(tokens), [tokens, fontFiles]);

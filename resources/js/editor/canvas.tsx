@@ -3,6 +3,8 @@ import { ArrowUpLeft, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { isBound } from '@/blocks/binding';
+import { isParam } from '@/blocks/patterns';
+import { useExpandedBlocks } from '@/blocks/patterns-context';
 import type { BindingScope, BlockNode, PreparedBlock } from '@/blocks/document';
 import { findBlock as findDefinition } from '@/blocks/registry';
 import type { ThemeOverrides } from '@/blocks/tokens';
@@ -69,6 +71,9 @@ export function Canvas(props: CanvasProps) {
     const [richEditor, setRichEditor] = useState<Editor | null>(null);
     const latest = useRef(props);
     latest.current = props;
+    const { owners } = useExpandedBlocks(blocks);
+    const ownersRef = useRef(owners);
+    ownersRef.current = owners;
 
     useLayoutEffect(() => {
         setRects({
@@ -83,8 +88,12 @@ export function Canvas(props: CanvasProps) {
         const relayout = new ResizeObserver(() => setLayoutTick((tick) => tick + 1));
         relayout.observe(doc.body);
 
-        const blockAt = (target: EventTarget | null) =>
-            (target as Element | null)?.closest?.('[data-block]')?.getAttribute('data-block') ?? null;
+        // What a pattern shows is picked as one block, its instance...
+        const blockAt = (target: EventTarget | null) => {
+            const id = (target as Element | null)?.closest?.('[data-block]')?.getAttribute('data-block') ?? null;
+
+            return id ? (ownersRef.current[id] ?? id) : null;
+        };
 
         const over = (event: MouseEvent) => setHoveredId(blockAt(event.target));
         const leave = () => setHoveredId(null);
@@ -272,10 +281,11 @@ export function Canvas(props: CanvasProps) {
 function inlineProp(blocks: BlockNode[], id: string) {
     const block = findBlock(blocks, id);
     const inline = block ? findDefinition(block.type)?.inline : undefined;
-    // A bound prop shows record values, so there's nothing on the canvas to type into...
+    // A bound prop shows record values, and a parameter's value belongs to each use of the pattern, so
+    // there's nothing on the canvas to type into...
     const value = (block?.props as Record<string, unknown> | undefined)?.[inline?.prop ?? ''];
 
-    return isBound(value) ? undefined : inline;
+    return isBound(value) || isParam(value) ? undefined : inline;
 }
 
 function Outline({ box, tone, children }: { box: Box; tone: 'hover' | 'selected'; children?: ReactNode }) {

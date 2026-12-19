@@ -10,7 +10,7 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,14 @@ import { type FieldType, fieldTypes, handleFrom, newField, type SchemaField, wit
 
 export type RelationTarget = { handle: string; name: string };
 
+/** What a pattern's parameters can be: single values, with nothing nested or related to other records. */
+const simpleTypes: FieldType[] = ['text', 'rich_text', 'number', 'boolean', 'date', 'select', 'media', 'link'];
+
+const SimpleContext = createContext(false);
+
+const allowed = (name: string, depth: number, simple: boolean) =>
+    simple ? simpleTypes.includes(name as FieldType) : depth < 3 || (name !== 'group' && name !== 'repeater');
+
 type BuilderProps = {
     fields: SchemaField[];
     onChange: (fields: SchemaField[]) => void;
@@ -42,10 +50,23 @@ type BuilderProps = {
     path: string;
     collections: RelationTarget[];
     depth?: number;
+    /** Only the field types a pattern's parameters can have. */
+    simple?: boolean;
 };
 
 /** Edits a collection's fields: add, reorder, configure and nest them in groups and repeaters. */
-export function SchemaBuilder({ fields, onChange, errors, path, collections, depth = 1 }: BuilderProps) {
+export function SchemaBuilder({ simple, ...props }: BuilderProps) {
+    const inherited = useContext(SimpleContext);
+
+    return (
+        <SimpleContext.Provider value={simple ?? inherited}>
+            <Fields {...props} />
+        </SimpleContext.Provider>
+    );
+}
+
+function Fields({ fields, onChange, errors, path, collections, depth = 1 }: Omit<BuilderProps, 'simple'>) {
+    const simple = useContext(SimpleContext);
     const replace = (index: number, field: SchemaField) => onChange(fields.map((f, i) => (i === index ? field : f)));
     const move = (index: number, by: number) => {
         const next = [...fields];
@@ -63,7 +84,11 @@ export function SchemaBuilder({ fields, onChange, errors, path, collections, dep
                 <EmptyState
                     icon={LayoutList}
                     title="No fields yet"
-                    description="Every record has a title and an address. Add the fields that make this collection its own."
+                    description={
+                        simple
+                            ? 'Add a field for each part of the pattern that changes where it is used.'
+                            : 'Every record has a title and an address. Add the fields that make this collection its own.'
+                    }
                     className="py-10"
                 />
             )}
@@ -121,6 +146,7 @@ function FieldRow({
     onDuplicate: () => void;
     onRemove: () => void;
 }) {
+    const simple = useContext(SimpleContext);
     const invalid = Object.keys(errors).some((key) => key.startsWith(`${path}.`));
     const [open, setOpen] = useState(field.label === '' || invalid);
     const type = fieldTypes[field.type];
@@ -251,7 +277,7 @@ function FieldRow({
                                     }}
                                 >
                                     {Object.entries(fieldTypes)
-                                        .filter(([name]) => depth < 3 || (name !== 'group' && name !== 'repeater'))
+                                        .filter(([name]) => allowed(name, depth, simple))
                                         .map(([name, option]) => (
                                             <option key={name} value={name}>
                                                 {option.label}
@@ -309,6 +335,7 @@ function TypeSettings({
     depth: number;
     onChange: (field: SchemaField) => void;
 }) {
+    const simple = useContext(SimpleContext);
     const error = (key: string) => errors[`${path}.${key}`];
     const set = (changes: Record<string, unknown>) => onChange({ ...field, ...changes } as SchemaField);
     const number = (value: string) => (value === '' ? undefined : Number(value));
@@ -388,20 +415,24 @@ function TypeSettings({
                         errors={errors}
                         onChange={(options) => set({ options })}
                     />
+                    {!simple && (
+                        <Toggle
+                            label="Allow several"
+                            checked={field.multiple ?? false}
+                            onChange={(multiple) => set({ multiple: multiple || undefined })}
+                        />
+                    )}
+                </>
+            );
+        case 'media':
+            return (
+                !simple && (
                     <Toggle
                         label="Allow several"
                         checked={field.multiple ?? false}
                         onChange={(multiple) => set({ multiple: multiple || undefined })}
                     />
-                </>
-            );
-        case 'media':
-            return (
-                <Toggle
-                    label="Allow several"
-                    checked={field.multiple ?? false}
-                    onChange={(multiple) => set({ multiple: multiple || undefined })}
-                />
+                )
             );
         case 'relation':
             return (
@@ -558,9 +589,11 @@ function OptionsEditor({
 }
 
 function AddField({ depth, nested, onAdd }: { depth: number; nested: boolean; onAdd: (type: FieldType) => void }) {
-    const types = Object.entries(fieldTypes).filter(
-        ([name]) => depth < 3 || (name !== 'group' && name !== 'repeater'),
-    ) as [FieldType, (typeof fieldTypes)[FieldType]][];
+    const simple = useContext(SimpleContext);
+    const types = Object.entries(fieldTypes).filter(([name]) => allowed(name, depth, simple)) as [
+        FieldType,
+        (typeof fieldTypes)[FieldType],
+    ][];
 
     return (
         <Popover>

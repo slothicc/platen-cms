@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BlockNode } from './document.ts';
+import { type BlockNode, prepareBlocks } from './document.ts';
+import { defaultTokens } from './tokens.ts';
 import { detachPattern, expandPattern, expandPatterns, isParam, type Pattern, withDefaults } from './patterns.ts';
 
 const hero: Pattern = {
@@ -122,5 +123,18 @@ describe('isParam', () => {
         expect(isParam({ $bind: 'record.title' })).toBe(false);
         expect(isParam('heading')).toBe(false);
         expect(isParam(null)).toBe(false);
+    });
+});
+
+describe('a pattern as it is edited', () => {
+    it('shows each parameter prop with the default, and leaves the prop out when there is none', () => {
+        const record = { title: 'Home', slug: 'home', url: '/home', fields: {} };
+        const root = hero.content.blocks[0]!;
+        const { blocks } = prepareBlocks([root], defaultTokens, { record, params: { heading: 'Welcome' } });
+        const [title, picture] = blocks[0]!.children;
+
+        expect(title!.problem).toBeNull();
+        expect(title!.props).toMatchObject({ text: 'Welcome' });
+        expect(picture!.props).toMatchObject({ fit: 'cover' });
     });
 });

@@ -3,6 +3,8 @@ import { History, LayoutTemplate } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { pageRecord } from '@/blocks/binding';
+import type { Pattern } from '@/blocks/patterns';
+import { PatternsProvider } from '@/blocks/patterns-context';
 import type { ThemeOverrides } from '@/blocks/tokens';
 import type { SchemaField } from '@/collections/schema';
 import { BlockPreview, type PreviewWidth, PreviewWidthPicker } from '@/components/block-preview';
@@ -21,6 +23,7 @@ type Props = {
     author: string | null;
     changes: PatchOperation[] | null;
     fields: SchemaField[];
+    patterns: Pattern[];
 };
 
 const operations: Record<
@@ -51,7 +54,7 @@ function readablePath(pointer: string) {
         );
 }
 
-export default function ShowRevision({ page, revision, author, changes, fields }: Props) {
+export default function ShowRevision({ page, revision, author, changes, fields, patterns }: Props) {
     const [width, setWidth] = useState<PreviewWidth>('desktop');
     const { blocks = [], theme } = (revision.content ?? {}) as { blocks?: unknown[]; theme?: ThemeOverrides };
     const scope = useMemo(
@@ -60,7 +63,7 @@ export default function ShowRevision({ page, revision, author, changes, fields }
     );
 
     return (
-        <>
+        <PatternsProvider value={patterns}>
             <Head title={`Version ${revision.number} · ${page.title}`} />
             <PageHeader
                 title={`Version ${revision.number}`}
@@ -148,7 +151,7 @@ export default function ShowRevision({ page, revision, author, changes, fields }
                     </div>
                 </Card>
             </div>
-        </>
+        </PatternsProvider>
     );
 }
 

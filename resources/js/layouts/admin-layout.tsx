@@ -1,5 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { FileText, Images, LayoutDashboard, Library, type LucideIcon, Menu, Palette, Users, X } from 'lucide-react';
+import {
+    Blocks,
+    FileText,
+    Images,
+    LayoutDashboard,
+    Library,
+    type LucideIcon,
+    Menu,
+    Palette,
+    Users,
+    X,
+} from 'lucide-react';
 import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -60,7 +71,10 @@ function navigation(collections: NavCollection[]): NavSection[] {
         },
         {
             label: 'Design',
-            items: [{ label: 'Theme', href: '/admin/theme', icon: Palette, visible: (auth) => auth.can.design }],
+            items: [
+                { label: 'Theme', href: '/admin/theme', icon: Palette, visible: (auth) => auth.can.design },
+                { label: 'Patterns', href: '/admin/patterns', icon: Blocks, visible: (auth) => auth.can.design },
+            ],
         },
         {
             label: 'Administration',

@@ -1,6 +1,8 @@
-import { DatabaseZap, Unlink } from 'lucide-react';
+import { DatabaseZap, SlidersHorizontal, Unlink } from 'lucide-react';
 
 import { type BoundValue, type DataField, fieldLabel } from '@/blocks/binding';
+import type { ParamValue } from '@/blocks/patterns';
+import type { SchemaField } from '@/collections/schema';
 import { Button } from '@/components/ui/button';
 import { Field as FormField } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -14,6 +16,8 @@ export type BindingContext = {
     fields: DataField[];
     /** Binding is part of the layout, so only designers change it. */
     editable: boolean;
+    /** Where a pattern is edited: its parameters, which props can take their values from. */
+    parameters?: SchemaField[];
 };
 
 export function BindButton({ onBind }: { onBind: () => void }) {
@@ -99,6 +103,80 @@ export function BoundControl({
                             </Button>
                         </Tooltip>
                     )}
+                </div>
+            )}
+        </FormField>
+    );
+}
+
+export function ParamButton({ onUse }: { onUse: () => void }) {
+    return (
+        <Tooltip label="Use a parameter of this pattern" side="left">
+            <button
+                type="button"
+                onClick={onUse}
+                aria-label="Use a parameter of this pattern"
+                className="-my-1 flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+                <SlidersHorizontal className="size-3.5" />
+            </button>
+        </Tooltip>
+    );
+}
+
+/** A prop of a pattern that shows one of its parameters: which, and a way back to typing the value in. */
+export function ParamControl({
+    field,
+    value,
+    options,
+    error,
+    onChange,
+}: {
+    field: Field;
+    value: ParamValue;
+    options: SchemaField[];
+    error?: string;
+    onChange: (value: unknown) => void;
+}) {
+    const known = options.some((option) => option.handle === value.$param);
+    // As with bound props, text starts from the parameter's name so a required prop stays valid...
+    const typed = field.kind === 'text' || field.kind === 'textarea' ? value.$param : undefined;
+
+    return (
+        <FormField
+            label={field.label}
+            hint={known ? "Shows the parameter's value wherever the pattern is used." : undefined}
+            error={error}
+        >
+            {(control) => (
+                <div className="flex items-center gap-2">
+                    <div className="relative min-w-0 flex-1">
+                        <SlidersHorizontal className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
+                        <Select
+                            {...control}
+                            value={value.$param}
+                            onChange={(event) => onChange({ $param: event.target.value })}
+                            className="pl-9"
+                        >
+                            {!known && <option value={value.$param}>{value.$param} (not a parameter)</option>}
+                            {options.map((option) => (
+                                <option key={option.handle} value={option.handle}>
+                                    {option.label || option.handle}
+                                </option>
+                            ))}
+                        </Select>
+                    </div>
+                    <Tooltip label="Type a value instead">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Type a value instead"
+                            onClick={() => onChange(typed)}
+                        >
+                            <Unlink />
+                        </Button>
+                    </Tooltip>
                 </div>
             )}
         </FormField>

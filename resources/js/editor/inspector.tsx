@@ -2,6 +2,7 @@ import { CircleAlert, Paintbrush, SlidersHorizontal, Type } from 'lucide-react';
 import { useState } from 'react';
 
 import { isBound } from '@/blocks/binding';
+import { isParam } from '@/blocks/patterns';
 import { anchorPattern, type BlockDefinition, type StyleObject } from '@/blocks/define';
 import type { BlockNode } from '@/blocks/document';
 import type { ThemeOverrides } from '@/blocks/tokens';
@@ -70,9 +71,10 @@ export function Inspector({
 
     const props = (block.props ?? {}) as Record<string, unknown>;
     // Bound props get their values from the page, so the schema can't judge them here...
-    const typed = Object.fromEntries(Object.entries(props).filter(([, value]) => !isBound(value)));
+    const fromElsewhere = (value: unknown) => isBound(value) || isParam(value);
+    const typed = Object.fromEntries(Object.entries(props).filter(([, value]) => !fromElsewhere(value)));
     const fieldErrors = Object.fromEntries(
-        Object.entries(fieldProblems(definition.props, typed)).filter(([name]) => !isBound(props[name])),
+        Object.entries(fieldProblems(definition.props, typed)).filter(([name]) => !fromElsewhere(props[name])),
     );
     const otherErrors: string[] = [];
     let anchorError: string | undefined;

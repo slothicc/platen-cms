@@ -1,4 +1,5 @@
 import { type DataField, type DataRecord, fieldLabel, isBound, lookup } from './binding.ts';
+import { isParam } from './patterns.ts';
 import type { BlockDefinition, StyleObject } from './define.ts';
 import { findBlock } from './registry.ts';
 import { compileStyle, mergeStyles } from './style.ts';
@@ -60,7 +61,12 @@ function isNode(value: unknown): value is BlockNode {
  * The record bound props read from, such as the page being previewed. With `fields`, a prop bound to an
  * empty field shows the field's name, so the editor shows where the value will go.
  */
-export type BindingScope = { record: DataRecord; fields?: DataField[] };
+export type BindingScope = {
+    record: DataRecord;
+    fields?: DataField[];
+    /** Where a pattern is edited: the values its `$param` props show, which are its parameters' defaults. */
+    params?: Record<string, unknown>;
+};
 
 /** Gives bound props their record's values. Values a prop can't take are dropped by `parseProps`. */
 function resolveProps(props: unknown, scope: BindingScope | undefined) {
@@ -71,6 +77,16 @@ function resolveProps(props: unknown, scope: BindingScope | undefined) {
     const resolved: Record<string, unknown> = { ...(props as Record<string, unknown>) };
     const bound: string[] = [];
     for (const [key, value] of Object.entries(resolved)) {
+        if (isParam(value)) {
+            bound.push(key);
+            const next = scope?.params?.[value.$param];
+            if (next === undefined || next === null) {
+                delete resolved[key];
+            } else {
+                resolved[key] = next;
+            }
+            continue;
+        }
         if (!isBound(value)) {
             continue;
         }
